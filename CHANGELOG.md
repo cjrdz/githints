@@ -10,6 +10,12 @@ Versions are tagged from `main`; see [CONTRIBUTING.md](CONTRIBUTING.md#cutting-a
 
 ### Added
 
+- `githints doctor` has a `recording` line: over the last 20 recorded commits,
+  how many changed files an agent described and how many only the hook noticed,
+  with the describing agents counted by name (a client's version dropped). It
+  is information, never a warning. See
+  [Troubleshooting](docs/usage.md#troubleshooting).
+
 - A `NOTICE` file, shipped in every release archive and native package beside
   `LICENSE`, and a [trademark policy](TRADEMARKS.md): the code is Apache-2.0,
   the githints name is not, and modified builds must be renamed.

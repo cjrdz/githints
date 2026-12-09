@@ -21,6 +21,7 @@ import (
 	"github.com/cjrdz/githints/internal/managed"
 	"github.com/cjrdz/githints/internal/risk"
 	"github.com/cjrdz/githints/internal/store"
+	"github.com/cjrdz/githints/internal/textsafe"
 )
 
 // Level orders doctor results; Fail makes doctor exit non-zero.
@@ -125,6 +126,7 @@ func runChecks() []Result {
 	}
 
 	out = append(out, checkIntegrity(root, st)...)
+	out = append(out, checkRecording(st))
 
 	if cfgErr == nil && cfg.Index.Enabled {
 		out = append(out, checkIndex(root, cfg.Index.Languages))
@@ -132,6 +134,57 @@ func runChecks() []Result {
 
 	out = append(out, checkMCP(root)...)
 	return out
+}
+
+// recordingWindow is how many recorded commits the recording line looks back
+// over: enough to smooth out one odd commit, recent enough to show a change
+// of client or setup.
+const recordingWindow = 20
+
+// recordingShownAgents caps the per-agent list; the rest are summed.
+const recordingShownAgents = 5
+
+// checkRecording reports how many files changed in recent commits an agent
+// described, and which agents did. It is information, never a warning: a
+// repository where people commit by hand would otherwise warn forever.
+func checkRecording(st *store.Store) Result {
+	cov, err := st.RecordingCoverage(recordingWindow)
+	if err != nil {
+		return Result{LevelWarn, "recording", err.Error(), ""}
+	}
+	return Result{LevelOK, "recording", recordingDetail(cov), ""}
+}
+
+// recordingDetail renders Coverage on one line. Agent names are recorded
+// text and go through textsafe like every other recorded string.
+func recordingDetail(cov store.Coverage) string {
+	if cov.Files == 0 {
+		return "no recorded commits yet"
+	}
+	var b strings.Builder
+	fmt.Fprintf(&b, "last %d commit(s): %d of %d changed file(s) described by an agent (%d%%)",
+		cov.Commits, cov.Described, cov.Files, cov.Described*100/cov.Files)
+	if hookOnly := cov.Files - cov.Described; hookOnly > 0 {
+		fmt.Fprintf(&b, ", %d by the hook only", hookOnly)
+	}
+	if len(cov.ByAgent) > 0 {
+		b.WriteString("; ")
+		others := 0
+		for i, a := range cov.ByAgent {
+			if i >= recordingShownAgents {
+				others += a.Files
+				continue
+			}
+			if i > 0 {
+				b.WriteString(", ")
+			}
+			fmt.Fprintf(&b, "%s %d", textsafe.OneLine(a.Agent), a.Files)
+		}
+		if others > 0 {
+			fmt.Fprintf(&b, ", %d other(s) %d", len(cov.ByAgent)-recordingShownAgents, others)
+		}
+	}
+	return b.String()
 }
 
 // CheckHooks reports whether the post-commit and pre-commit hooks are

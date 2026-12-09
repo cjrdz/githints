@@ -209,3 +209,30 @@ func TestCheckMCPReadsTheConfigsCommand(t *testing.T) {
 		t.Errorf("no warning for a gone command: %+v", checkMCP(root))
 	}
 }
+
+func TestRecordingDetail(t *testing.T) {
+	if got := recordingDetail(store.Coverage{}); got != "no recorded commits yet" {
+		t.Errorf("empty: %q", got)
+	}
+
+	got := recordingDetail(store.Coverage{Commits: 3, Files: 4, Described: 3, ByAgent: []store.AgentCount{
+		{Agent: "client:opencode", Files: 2}, {Agent: "evil\x1b[31mred\x1b[0m", Files: 1},
+	}})
+	want := "last 3 commit(s): 3 of 4 changed file(s) described by an agent (75%), 1 by the hook only; client:opencode 2, evil"
+	if !strings.HasPrefix(got, want) {
+		t.Errorf("got  %q\nwant prefix %q", got, want)
+	}
+	// Agent names are recorded text: no escape byte may reach the terminal.
+	if strings.ContainsRune(got, '\x1b') {
+		t.Errorf("escape sequence printed: %q", got)
+	}
+
+	var many []store.AgentCount
+	for _, n := range []string{"a", "b", "c", "d", "e", "f", "g"} {
+		many = append(many, store.AgentCount{Agent: n, Files: 1})
+	}
+	got = recordingDetail(store.Coverage{Commits: 7, Files: 7, Described: 7, ByAgent: many})
+	if !strings.HasSuffix(got, "; a 1, b 1, c 1, d 1, e 1, 2 other(s) 2") || strings.Contains(got, "hook only") {
+		t.Errorf("capped list: %q", got)
+	}
+}

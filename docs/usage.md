@@ -923,7 +923,7 @@ found problems, 10 (`update -check`) an update is available.
 | `init [-chain\|-force] [-share]` | Set up `.githints/`, the hooks, the salt and the managed blocks |
 | `uninstall [-dry-run] [-force]` | Full removal: hooks, project MCP entries, managed blocks, anchors, `.githints/` and salt |
 | `uninstall -keep-data [-dry-run]` | Stop tracking: remove the git hooks, keep `.githints/` and configs |
-| `doctor` | Check everything githints depends on, and count the log; prints a fix per problem; changes nothing |
+| `doctor` | Check everything githints depends on, count the log and how much of it agents described; prints a fix per problem; changes nothing |
 | `update [-check] [-version TAG] [-force] [-yes]` | Replace this binary with a verified release; the only command that uses the network; see [Upgrading](#upgrading) |
 | `upgrade [-dry-run]` | Repoint the hooks, refresh the managed blocks and rebuild a stale index for the running binary, then run `doctor` |
 | `serve [-root=PATH]` | Run the MCP stdio server |
@@ -957,6 +957,20 @@ salt, the HMAC chain, the Merkle anchors, the index and MCP registration
 (including whether each project config's command still starts this githints),
 and prints a fix for each problem. After an update, most of those fixes are
 `githints upgrade`.
+
+Its `recording` line says how well agents keep the log, over the last 20
+recorded commits: how many of the files those commits changed an agent
+described (`record_change`, `githints record`), how many only the post-commit
+hook noticed, and which agents did the describing:
+
+    ok    recording  last 20 commit(s): 47 of 52 changed file(s) described by an agent (90%), 5 by the hook only; client:claude-code 40, client:opencode 7
+
+A client's version is dropped (`client:opencode/1.2` counts as
+`client:opencode`), and a record without an agent id counts as `unnamed`. Two
+agents describing the same file in one commit both count it. The line is
+information, never a warning: files people commit by hand are "by the hook
+only" by design. Compare it before and after changing a client, a model or
+`AGENTS.md`.
 
 **"githints is not set up in this repository".** Run `githints setup` (or
 `init`). Only `init` creates `.githints/`.
@@ -993,7 +1007,8 @@ editor or agent, then reopen it and check that `githints version` works. Or run
 `githints setup -update` from a shell where githints is not on `PATH`, which
 writes the binary's absolute path into the configs instead.
 
-**The agent does not use githints.** Check `githints doctor`'s `mcp` and
+**The agent does not use githints.** A low `recording` share in
+`githints doctor` shows it. Check `githints doctor`'s `mcp` and
 `blocks` lines, restart the client, and make sure `AGENTS.md` / `CLAUDE.md`
 have the managed block (`githints init` adds it back). When githints is not on
 `PATH`, `setup` writes the binary's absolute path into the configs; once that
