@@ -8,6 +8,14 @@ Versions are tagged from `main`; see [CONTRIBUTING.md](CONTRIBUTING.md#cutting-a
 
 ## Unreleased
 
+### Added
+
+- A `NOTICE` file, shipped in every release archive and native package beside
+  `LICENSE`, and a [trademark policy](TRADEMARKS.md): the code is Apache-2.0,
+  the githints name is not, and modified builds must be renamed.
+- Contributions now need a DCO sign-off (`git commit -s`), checked on every
+  pull request; see [CONTRIBUTING.md](CONTRIBUTING.md#sign-off).
+
 ## [0.6.0] - 2026-11-22
 
 Fixes from a review of 0.5.0 and from running `githints update` for real on

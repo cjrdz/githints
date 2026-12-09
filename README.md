@@ -144,4 +144,5 @@ on amd64 and arm64. `git` must be on `PATH`.
 
 ## License
 
-Apache License 2.0 — see [LICENSE](LICENSE).
+Apache License 2.0 — see [LICENSE](LICENSE) and [NOTICE](NOTICE). The
+githints name is not licensed with the code; see [TRADEMARKS.md](TRADEMARKS.md).
