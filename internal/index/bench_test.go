@@ -15,7 +15,6 @@ import (
 // These exist to make the suspected costs separately attributable:
 //
 //	BenchmarkFullScan         walk + ignore checks + parse + write + render
-//	BenchmarkRenderNotes      render alone, against a populated store
 //	BenchmarkIncrementalScan  the post-commit hook path, which users feel
 //	BenchmarkInsertSymbols    the store write path on its own
 //	BenchmarkPackSamples      a full scan of every pack sample in one
@@ -174,27 +173,6 @@ func BenchmarkFullScan(b *testing.B) {
 				st := benchStore(b)
 				if err := FullScan(st, opts, true, 0); err != nil {
 					b.Fatalf("FullScan: %v", err)
-				}
-			}
-		})
-	}
-}
-
-// BenchmarkRenderNotes isolates rendering from parsing, so the two can be
-// compared against BenchmarkFullScan rather than guessed at.
-func BenchmarkRenderNotes(b *testing.B) {
-	for _, size := range benchSizes {
-		b.Run(size.name, func(b *testing.B) {
-			skipLarge(b, size.large)
-			root := benchRepo(b, size.opts)
-			st := benchStore(b)
-			if err := FullScan(st, benchScanOptions(root), true, 0); err != nil {
-				b.Fatalf("FullScan: %v", err)
-			}
-
-			for b.Loop() {
-				if err := RenderNotes(st, root); err != nil {
-					b.Fatalf("RenderNotes: %v", err)
 				}
 			}
 		})

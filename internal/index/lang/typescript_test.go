@@ -343,22 +343,22 @@ func TestLocalImportPathTypeScript(t *testing.T) {
 		{"src/pages/index.astro", "src/pages"},
 		{"scripts/tool.mjs", "scripts/tool"},
 	} {
-		got, err := LocalImportPath("/repo", tc.file)
+		got, err := localImportPath("/repo", tc.file)
 		if err != nil {
-			t.Errorf("LocalImportPath(%s): %v", tc.file, err)
+			t.Errorf("localImportPath(%s): %v", tc.file, err)
 			continue
 		}
 		if got != tc.want {
-			t.Errorf("LocalImportPath(%s) = %q, want %q", tc.file, got, tc.want)
+			t.Errorf("localImportPath(%s) = %q, want %q", tc.file, got, tc.want)
 		}
 	}
 
 	// A stylesheet is keyed by its path, extension included, which is how a
 	// script's import "./styles.css" names it.
-	if got, err := LocalImportPath("/repo", "src/styles.css"); err != nil || got != "src/styles.css" {
-		t.Errorf("LocalImportPath(src/styles.css) = %q, %v", got, err)
+	if got, err := localImportPath("/repo", "src/styles.css"); err != nil || got != "src/styles.css" {
+		t.Errorf("localImportPath(src/styles.css) = %q, %v", got, err)
 	}
-	if _, err := LocalImportPath("/repo", "logo.png"); err == nil {
+	if _, err := localImportPath("/repo", "logo.png"); err == nil {
 		t.Error("expected error for .png")
 	}
 }

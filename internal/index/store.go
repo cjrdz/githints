@@ -583,27 +583,6 @@ func (s *Store) SymbolsForFile(path string) ([]lang.Symbol, error) {
 	return out, rows.Err()
 }
 
-// AllSymbols returns every symbol ordered by file, then as SymbolsForFile
-// orders one file's, so grouping by file yields what it would return.
-func (s *Store) AllSymbols() ([]lang.Symbol, error) {
-	rows, err := s.db.Query("SELECT name, kind, file_path, line_start, line_end, signature, language FROM symbols ORDER BY file_path, line_start, name")
-	if err != nil {
-		return nil, fmt.Errorf("query symbols: %w", err)
-	}
-	defer rows.Close()
-	var out []lang.Symbol
-	for rows.Next() {
-		var sym lang.Symbol
-		var kind string
-		if err := rows.Scan(&sym.Name, &kind, &sym.FilePath, &sym.LineStart, &sym.LineEnd, &sym.Signature, &sym.Language); err != nil {
-			return nil, err
-		}
-		sym.Kind = lang.SymbolKind(kind)
-		out = append(out, sym)
-	}
-	return out, rows.Err()
-}
-
 // FindSymbolsByName returns exact and prefix matches for a name across the repo.
 //
 // At most limit rows are returned, bounded in SQL: an empty or one-letter
