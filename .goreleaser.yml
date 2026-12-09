@@ -32,6 +32,8 @@ archives:
         formats: ["zip"]
     files:
       - LICENSE
+      # Apache-2.0 4(d): a NOTICE file travels with every redistribution.
+      - NOTICE
       - README.md
       - docs/usage.md
 
@@ -67,6 +69,8 @@ nfpms:
     contents:
       - src: LICENSE
         dst: /usr/share/licenses/githints/LICENSE
+      - src: NOTICE
+        dst: /usr/share/licenses/githints/NOTICE
       - src: README.md
         dst: /usr/share/doc/githints/README.md
       - src: docs/usage.md

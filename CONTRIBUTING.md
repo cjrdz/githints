@@ -108,6 +108,23 @@ fix(security): confine githints file I/O so links cannot escape the repo
 docs: reorganize the usage guide
 ```
 
+## Sign-off
+
+Every commit in a pull request carries a `Signed-off-by` trailer with the
+author's name and email, certifying the
+[Developer Certificate of Origin](https://developercertificate.org/): that you
+wrote the change, or otherwise have the right to submit it under the project's
+license.
+
+```sh
+git commit -s -m "fix(index): ..."      # adds: Signed-off-by: Your Name <you@example.com>
+git rebase --signoff origin/dev         # signs off commits you already made
+```
+
+The trailer must match the commit's author exactly. The `DCO` workflow checks
+every non-merge commit a pull request adds; Dependabot and other GitHub bots are
+exempt. `.github/scripts/check-dco.sh BASE HEAD` runs the same check locally.
+
 ## Common changes
 
 ### Schema changes
@@ -246,4 +263,6 @@ gh attestation verify <file> --repo cjrdz/githints
 ## License
 
 By contributing, you agree that your contributions will be licensed under the
-Apache License 2.0.
+Apache License 2.0, and your sign-off certifies that you may submit them (see
+[Sign-off](#sign-off)). The name is covered separately by
+[TRADEMARKS.md](TRADEMARKS.md).
