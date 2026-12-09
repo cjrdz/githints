@@ -751,12 +751,7 @@ func (s *Store) PendingChanges(limit int) ([]Change, error) {
 // RecentCommitHashes returns the commits that most recently got recorded
 // changes, newest first.
 func (s *Store) RecentCommitHashes(limit int) ([]string, error) {
-	rows, err := s.db.Query(
-		`SELECT c.commit_hash FROM changes AS c
-		 WHERE c.kind = 'change' AND c.commit_hash != ''
-		 GROUP BY c.commit_hash ORDER BY MAX(c.id) DESC LIMIT ?`,
-		limit,
-	)
+	rows, err := s.db.Query(recentCommitsSQL, limit)
 	if err != nil {
 		return nil, fmt.Errorf("recent commits: %w", err)
 	}
