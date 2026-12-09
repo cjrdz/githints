@@ -223,7 +223,7 @@ func (a *App) Run() error { return nil }
 	}
 
 	// Check that the note file exists.
-	note := lang.NotePath(root, "cmd/main.go")
+	note := notePath(t, root, "cmd/main.go")
 	if _, err := os.Stat(note); err != nil {
 		t.Errorf("note missing: %v", err)
 	}
@@ -282,7 +282,7 @@ func TestFullScanRendersImportedBy(t *testing.T) {
 
 	read := func(rel string) string {
 		t.Helper()
-		data, err := os.ReadFile(lang.NotePath(root, rel))
+		data, err := os.ReadFile(notePath(t, root, rel))
 		if err != nil {
 			t.Fatalf("read note %s: %v", rel, err)
 		}
@@ -550,7 +550,7 @@ import Base from "../layouts/Base.astro";
 
 	// Plant a stale note from a "deleted" source before the scan; the full
 	// scan must prune it along with its now-empty directory.
-	staleNote := lang.NotePath(root, "src/old/deleted.ts")
+	staleNote := notePath(t, root, "src/old/deleted.ts")
 	if err := os.MkdirAll(filepath.Dir(staleNote), 0o755); err != nil {
 		t.Fatalf("mkdir stale: %v", err)
 	}
@@ -564,7 +564,7 @@ import Base from "../layouts/Base.astro";
 
 	read := func(rel string) string {
 		t.Helper()
-		data, err := os.ReadFile(lang.NotePath(root, rel))
+		data, err := os.ReadFile(notePath(t, root, rel))
 		if err != nil {
 			t.Fatalf("read note %s: %v", rel, err)
 		}
@@ -778,7 +778,7 @@ func TestVerifyIndexReportsDriftAndCoverage(t *testing.T) {
 	}
 
 	// Plant drift AFTER the scan: a stale note and a ghost row.
-	staleNote := lang.NotePath(root, "old.go")
+	staleNote := notePath(t, root, "old.go")
 	if err := os.MkdirAll(filepath.Dir(staleNote), 0o755); err != nil {
 		t.Fatal(err)
 	}
@@ -1947,4 +1947,14 @@ func TestIgnoredDirsMatchesPerDirectoryChecks(t *testing.T) {
 			t.Errorf("%s should not be ignored", d)
 		}
 	}
+}
+
+// notePath is the index note of a repository-relative source path.
+func notePath(t *testing.T, root, src string) string {
+	t.Helper()
+	p, _, err := lang.IndexNotePath(root, src)
+	if err != nil {
+		t.Fatalf("note path for %s: %v", src, err)
+	}
+	return p
 }
