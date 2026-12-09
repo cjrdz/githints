@@ -113,7 +113,8 @@ func CheckMarkdown(t *testing.T, surface, out string) {
 // note body does), so newlines are allowed there.
 func CheckHTML(t *testing.T, surface, out, dataID string) {
 	t.Helper()
-	CheckDisplay(t, surface, out)
+	// The page's own template is checked out with CRLF on Windows.
+	CheckDisplay(t, surface, strings.ReplaceAll(out, "\r\n", "\n"))
 	lower := strings.ToLower(out)
 	// The viewer's script and the data block.
 	if n := strings.Count(lower, "<script"); n != 2 {

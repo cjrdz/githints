@@ -40,6 +40,12 @@ Versions are tagged from `main`; see [CONTRIBUTING.md](CONTRIBUTING.md#cutting-a
   recorder already refused one, but a row written to the database directly, or
   a file name git reported, produced a file under `.githints/` named with it.
 
+### Fixed
+
+- `githints render` no longer stops at the first hint it cannot write (on
+  Windows, a name with `:` or `<`): it reports each one, renders the rest and
+  `CHANGES.md`, then exits with an error.
+
 ## [0.6.0] - 2026-11-22
 
 Fixes from a review of 0.5.0 and from running `githints update` for real on

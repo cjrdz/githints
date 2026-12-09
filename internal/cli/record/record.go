@@ -4,6 +4,7 @@ package record
 import (
 	"flag"
 	"fmt"
+	"os"
 
 	"github.com/cjrdz/githints/internal/cli/core"
 	"github.com/cjrdz/githints/internal/hint"
@@ -117,14 +118,22 @@ func Render() error {
 	if err != nil {
 		return fmt.Errorf("list files with history: %w", err)
 	}
+	// One hint that cannot be written (a name Windows forbids, from a row
+	// the recorder never checked) must not cost every hint after it and
+	// CHANGES.md, which is the reason to run render at all.
+	failed := 0
 	for _, f := range files {
 		if err := hint.RenderFile(st, root, f, recorder.HistoryLimitPerFile); err != nil {
-			return fmt.Errorf("render file hint for %s: %w", f, err)
+			failed++
+			fmt.Fprintf(os.Stderr, "githints: could not write the hint for %s: %s\n", textsafe.OneLine(f), textsafe.OneLine(err.Error()))
 		}
 	}
 	if err := hint.RenderChangelog(st, root, recorder.ChangelogLimit); err != nil {
 		return fmt.Errorf("render changelog: %w", err)
 	}
-	fmt.Printf("rendered %d file hint(s) + CHANGES.md\n", len(files))
+	fmt.Printf("rendered %d file hint(s) + CHANGES.md\n", len(files)-failed)
+	if failed > 0 {
+		return fmt.Errorf("%d file hint(s) could not be written", failed)
+	}
 	return nil
 }
