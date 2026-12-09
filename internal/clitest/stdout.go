@@ -30,13 +30,27 @@ func capture(t *testing.T, stream **os.File, fn func() error) (string, error) {
 	orig := *stream
 	*stream = w
 
+	// Drain while fn runs: a pipe holds 64 KiB on Linux and far less on
+	// Windows, and a command that writes more than that blocks until someone
+	// reads. Reading only after fn returned hung the Windows CI run.
+	type result struct {
+		out []byte
+		err error
+	}
+	done := make(chan result, 1)
+	go func() {
+		out, err := io.ReadAll(r)
+		done <- result{out, err}
+	}()
+
 	runErr := fn()
 
 	*stream = orig
 	if err := w.Close(); err != nil {
 		t.Fatalf("close writer: %v", err)
 	}
-	out, err := io.ReadAll(r)
+	res := <-done
+	out, err := res.out, res.err
 	if err != nil {
 		t.Fatalf("read captured output: %v", err)
 	}
