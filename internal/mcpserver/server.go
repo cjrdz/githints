@@ -1255,9 +1255,12 @@ func handleFindFacets(db *index.Store) server.ToolHandlerFunc {
 			fmt.Fprintf(&b, "_showing the first %d; narrow with facet, framework or file_\n\n", filter.Limit)
 		}
 		for _, f := range found {
-			fmt.Fprintf(&b, "- **%s** `%s` (%s) in %s:%d", f.Facet, oneLine(f.Name), f.Framework, f.FilePath, f.Line)
+			// Every field comes from the indexed repository: the file name and
+			// the framework a detector names as much as the matched text.
+			fmt.Fprintf(&b, "- **%s** %s (%s) in %s:%d", oneLine(f.Facet), textsafe.CodeSpan(f.Name),
+				oneLine(f.Framework), oneLine(f.FilePath), f.Line)
 			if f.Detail != "" {
-				fmt.Fprintf(&b, " -> `%s`", oneLine(f.Detail))
+				fmt.Fprintf(&b, " -> %s", textsafe.CodeSpan(f.Detail))
 			}
 			b.WriteString("\n")
 		}
@@ -1270,13 +1273,13 @@ func handleFindFacets(db *index.Store) server.ToolHandlerFunc {
 func describeFacetFilter(f index.FacetFilter) string {
 	var parts []string
 	if f.Facet != "" {
-		parts = append(parts, "facet="+f.Facet)
+		parts = append(parts, "facet="+oneLine(f.Facet))
 	}
 	if f.Framework != "" {
-		parts = append(parts, "framework="+f.Framework)
+		parts = append(parts, "framework="+oneLine(f.Framework))
 	}
 	if f.File != "" {
-		parts = append(parts, "file="+f.File)
+		parts = append(parts, "file="+oneLine(f.File))
 	}
 	if len(parts) == 0 {
 		return ""

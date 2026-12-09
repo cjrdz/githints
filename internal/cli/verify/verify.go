@@ -12,6 +12,7 @@ import (
 	"github.com/cjrdz/githints/internal/integrity"
 	"github.com/cjrdz/githints/internal/recorder"
 	"github.com/cjrdz/githints/internal/store"
+	"github.com/cjrdz/githints/internal/textsafe"
 )
 
 // Run checks the integrity of the change log: HMAC chain, monotonic
@@ -52,7 +53,7 @@ func Run() error {
 	} else {
 		fmt.Printf("hmac chain: %d problem(s)\n", len(chainErrs))
 		for _, e := range chainErrs {
-			fmt.Printf("  row %d: %s\n", e.ID, e.Problem)
+			fmt.Printf("  row %d: %s\n", e.ID, textsafe.OneLine(e.Problem))
 		}
 	}
 	if hint := core.KeyChangedHint(rows, chainErrs); hint != "" {
@@ -78,7 +79,9 @@ func Run() error {
 	} else {
 		fmt.Printf("rendered markdown: %d diverged file(s)\n", len(diverged))
 		for _, p := range diverged {
-			fmt.Printf("  - %s\n", p)
+			// A path is the store's, and the store is only as clean as
+			// whoever last wrote it.
+			fmt.Printf("  - %s\n", textsafe.OneLine(p))
 		}
 	}
 
@@ -99,7 +102,7 @@ func Run() error {
 	default:
 		fmt.Printf("merkle anchors: %d problem(s)\n", len(anchors.Problems))
 		for _, p := range anchors.Problems {
-			fmt.Printf("  - %s\n", p)
+			fmt.Printf("  - %s\n", textsafe.OneLine(p))
 		}
 	}
 	if n := len(anchors.Unanchored); n > 0 {
@@ -116,7 +119,7 @@ func Run() error {
 	if len(reviewProblems) > 0 {
 		fmt.Printf("review receipts: %d problem(s)\n", len(reviewProblems))
 		for _, p := range reviewProblems {
-			fmt.Printf("  - %s\n", p)
+			fmt.Printf("  - %s\n", textsafe.OneLine(p))
 		}
 	}
 

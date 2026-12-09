@@ -66,6 +66,13 @@ var reservedDirs = []string{"index", ".obsidian", "notes"}
 // macOS and Windows filesystems are.
 func checkReserved(srcPath string) error {
 	p := filepath.ToSlash(srcPath)
+	// The recorder refuses such a path; a row written to the database
+	// directly, or a file name git reported, still carries one. Its hint
+	// would be a file under .githints/ whose name forges lines wherever it is
+	// listed.
+	if textsafe.Remove(p) != p {
+		return fmt.Errorf("hint for %q: the path has control or invisible characters; not rendered", srcPath)
+	}
 	for _, n := range reservedNames {
 		if strings.EqualFold(p, n) {
 			return fmt.Errorf("hint for %q would overwrite .githints/%s.md; not rendered", srcPath, n)
