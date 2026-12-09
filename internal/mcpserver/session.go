@@ -139,22 +139,6 @@ func (t *SessionTracker) MarkToolCalled(name string) {
 	t.called[name] = true
 }
 
-// CalledTools returns the tools used this session, sorted for stable output.
-func (t *SessionTracker) CalledTools() []string {
-	if t == nil {
-		return nil
-	}
-	t.mu.Lock()
-	defer t.mu.Unlock()
-
-	names := make([]string, 0, len(t.called))
-	for name := range t.called {
-		names = append(names, name)
-	}
-	sort.Strings(names)
-	return names
-}
-
 // ContextReport renders the session state as human-readable text: when the
 // session started, what has been called, how much history exists, and which
 // tools to consider next. The response is text rather than JSON to match the

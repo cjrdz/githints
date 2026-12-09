@@ -13,18 +13,9 @@ import (
 type TSPathsConfig struct {
 	// baseDir is the repo-relative directory targets resolve against: the
 	// baseUrl value, or "" when unset (targets are then relative to the
-	// tsconfig location, which LoadTSPathsConfig assumes is the repo root).
+	// tsconfig location).
 	baseDir string
 	paths   map[string][]string
-}
-
-// LoadTSPathsConfig reads tsconfig.json (falling back to jsconfig.json) from
-// root and returns its paths configuration, following relative extends, or
-// nil when neither file exists, parsing fails, or no paths are configured.
-// JSONC syntax (comments, trailing commas) is tolerated. Scans use the
-// nearest config per directory instead; see tsProject.
-func LoadTSPathsConfig(root string) *TSPathsConfig {
-	return loadTSConfigIn(root, ".")
 }
 
 // Resolve maps a non-relative import specifier to a repo-relative path using
@@ -79,22 +70,13 @@ func (c *TSPathsConfig) joinTarget(target, rest string) string {
 // scan through BeginScan. Parsing runs on a worker pool, so the project's
 // caches are locked.
 //
-// cfg, when set, is a single configuration used for every file; tests use it
-// through SetActiveTSPathsConfig. Otherwise project resolves per directory.
+// cfg, when set, is a single configuration used for every file; only tests
+// set it (setActiveTSPathsConfig). Otherwise project resolves per directory.
 var activeTS struct {
 	mu      sync.RWMutex
 	cfg     *TSPathsConfig
 	project *tsProject
 	refs    int // TypeScript, Vue, Svelte and Astro all begin a scan; they share one project
-}
-
-// SetActiveTSPathsConfig installs one paths configuration for every file
-// until the next call. Passing nil restores per-directory resolution, or
-// raw-alias behavior outside a scan.
-func SetActiveTSPathsConfig(cfg *TSPathsConfig) {
-	activeTS.mu.Lock()
-	defer activeTS.mu.Unlock()
-	activeTS.cfg = cfg
 }
 
 func activeTSState() (*TSPathsConfig, *tsProject) {

@@ -1374,11 +1374,6 @@ func matchesCompiledGlobs(p string, globs []compiledGlob) bool {
 	return false
 }
 
-// matchesAnyGlob is matchesCompiledGlobs for globs not yet compiled.
-func matchesAnyGlob(p string, globs []string) bool {
-	return matchesCompiledGlobs(p, compileGlobs(globs))
-}
-
 // globSegments matches path segments against glob segments, "**" spanning
 // any number of them, including none.
 func globSegments(pat, segs []string) bool {

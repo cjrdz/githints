@@ -48,16 +48,6 @@ func (l Level) String() string {
 // MarshalText makes a level read as its name in JSON.
 func (l Level) MarshalText() ([]byte, error) { return []byte(l.String()), nil }
 
-// ParseLevel is the inverse of String.
-func ParseLevel(s string) (Level, bool) {
-	for _, l := range []Level{Low, Medium, High} {
-		if l.String() == s {
-			return l, true
-		}
-	}
-	return Low, false
-}
-
 // Lenses are the four review perspectives. A medium change gets one of them,
 // chosen by the reviewer; a high one gets all four.
 var Lenses = []string{"risk", "resilience", "readability", "reliability"}

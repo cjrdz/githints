@@ -84,7 +84,7 @@ func TestTSPathsConfigResolveBaseURL(t *testing.T) {
 
 func TestLoadTSPathsConfig(t *testing.T) {
 	dir := t.TempDir()
-	if cfg := LoadTSPathsConfig(dir); cfg != nil {
+	if cfg := loadTSPathsConfig(dir); cfg != nil {
 		t.Errorf("expected nil for missing tsconfig, got %v", cfg)
 	}
 
@@ -101,7 +101,7 @@ func TestLoadTSPathsConfig(t *testing.T) {
 		},
 	},
 }`)
-	cfg := LoadTSPathsConfig(dir)
+	cfg := loadTSPathsConfig(dir)
 	if cfg == nil {
 		t.Fatal("expected config from tsconfig.json")
 	}
@@ -115,7 +115,7 @@ func TestLoadTSPathsConfig(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(dir2, "jsconfig.json"), []byte(`{"compilerOptions":{"paths":{"@/*":["./app/*"]}}}`), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	cfg = LoadTSPathsConfig(dir2)
+	cfg = loadTSPathsConfig(dir2)
 	if cfg == nil {
 		t.Fatal("expected config from jsconfig.json")
 	}
@@ -125,13 +125,13 @@ func TestLoadTSPathsConfig(t *testing.T) {
 }
 
 func TestTypeScriptImportAliasResolution(t *testing.T) {
-	SetActiveTSPathsConfig(&TSPathsConfig{
+	setActiveTSPathsConfig(&TSPathsConfig{
 		paths: map[string][]string{
 			"@core/*":   {"./src/core/*"},
 			"@shared/*": {"./src/shared/*"},
 		},
 	})
-	defer SetActiveTSPathsConfig(nil)
+	defer setActiveTSPathsConfig(nil)
 
 	src := []byte(`import { proxy } from "@core/bff/proxy";
 import { format } from "@shared/utils/format";
@@ -161,7 +161,7 @@ import { local } from "./local";
 }
 
 func TestTypeScriptImportAliasRawWithoutConfig(t *testing.T) {
-	SetActiveTSPathsConfig(nil) // no tsconfig paths: aliases stay raw
+	setActiveTSPathsConfig(nil) // no tsconfig paths: aliases stay raw
 	src := []byte(`import { proxy } from "@core/bff/proxy";`)
 	p := TypeScriptParser{}
 	_, imports, err := p.Parse("src/page.ts", src)

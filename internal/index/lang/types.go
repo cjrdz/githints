@@ -13,7 +13,6 @@ import (
 	"slices"
 	"sort"
 	"strings"
-	"sync"
 	"time"
 )
 
@@ -436,28 +435,6 @@ func (r *Registry) AffectsImportKeys(rel string) bool {
 	return false
 }
 
-// LocalImportPath resolves against the built-in languages only.
-//
-// Callers that can reach a repository root should prefer
-// NewRegistryForRoot(root).ImportPath, which also sees languages the
-// repository supplies in .githints/langs.
-func LocalImportPath(root, file string) (string, error) {
-	return defaultRegistry().ImportPath(root, file)
-}
-
-// defaultRegistry is the built-in-only registry, built once. LocalImportPath
-// is called once per file during a render, so constructing a registry per call
-// would reload and recompile every spec each time.
-var (
-	defaultRegistryOnce sync.Once
-	defaultRegistryVal  *Registry
-)
-
-func defaultRegistry() *Registry {
-	defaultRegistryOnce.Do(func() { defaultRegistryVal = NewRegistry() })
-	return defaultRegistryVal
-}
-
 // IndexMeta is metadata about the most recent scan.
 type IndexMeta struct {
 	LastIndexedAt    int64
@@ -503,17 +480,6 @@ func IndexNotePath(root, srcPath string) (string, bool, error) {
 		return "", true, fmt.Errorf("index note path collides with the index notes directory: %s", srcPath)
 	}
 	return filepath.Join(IndexNotesPath(root), srcPath+".md"), false, nil
-}
-
-// NotePath returns the path to the index note for a repo-relative source
-// path. It is a convenience alias for IndexNotePath intended for tests with
-// non-colliding paths.
-func NotePath(root, src string) string {
-	p, _, err := IndexNotePath(root, src)
-	if err != nil {
-		panic(err)
-	}
-	return p
 }
 
 // FormatIndexedAt returns a printable string for a Unix timestamp: RFC 3339

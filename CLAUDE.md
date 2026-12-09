@@ -246,10 +246,12 @@ every one; if you find yourself deleting or weakening one of those tests, stop.
   it checks delimiters only at bytes in `Blanker.opens`, and
   `TestOpensTableIsOnlyAShortcut` pins its output to the check-every-byte form.
 - **A full scan renders notes from memory while SQLite stores the rows.**
-  `memoryNotes` must group and order rows exactly as `loadBulkNotes`' queries do
-  (and list the files `AllIndexedFiles` would), or notes would change between a
-  full scan and `githints render`. `TestBulkAndPerFileNotesAreIdentical` pins it
-  over every pack sample; change an `ORDER BY` there and `memoryNotes` with it.
+  `memoryNotes` must group and order rows exactly as the hook's per-file
+  queries do (`dbNotes`: `SymbolsForFile`, `FacetsForFile`, `ImportsForFile`,
+  `FilesImporting`), and list the files `AllIndexedFiles` would, or a note would
+  change on the next commit that touches its file for no reason.
+  `TestBulkAndPerFileNotesAreIdentical` pins it over every pack sample; change
+  an `ORDER BY` there and `memoryNotes` with it.
   Only `INDEX.md` reads back from the database, after both finish.
 - **Judge a speed change by interleaved end-to-end runs, not a micro-benchmark.**
   Keeping an `os.Root` open per note directory made an isolated render

@@ -3,6 +3,7 @@ package mcpserver
 import (
 	"context"
 	"path/filepath"
+	"sort"
 	"strings"
 	"sync"
 	"testing"
@@ -126,8 +127,8 @@ func TestSessionContextOnEmptyStore(t *testing.T) {
 func TestSessionTrackerNilSafe(t *testing.T) {
 	var session *SessionTracker
 	session.MarkToolCalled("record_change")
-	if got := session.CalledTools(); got != nil {
-		t.Errorf("CalledTools on nil = %v, want nil", got)
+	if got := session.calledTools(); got != nil {
+		t.Errorf("calledTools on nil = %v, want nil", got)
 	}
 	if text := session.ContextReport(); !strings.Contains(text, "unavailable") {
 		t.Errorf("unexpected nil report: %s", text)
@@ -150,7 +151,7 @@ func TestSessionTrackerConcurrentMarking(t *testing.T) {
 	}
 	wg.Wait()
 
-	if got := len(session.CalledTools()); got != len(sessionSuggestions) {
+	if got := len(session.calledTools()); got != len(sessionSuggestions) {
 		t.Errorf("called tools = %d, want %d", got, len(sessionSuggestions))
 	}
 }
@@ -176,7 +177,7 @@ func TestAddToolWrapperMarksCalls(t *testing.T) {
 	if _, err := wrapped(context.Background(), mcp.CallToolRequest{}); err != nil {
 		t.Fatalf("wrapped handler: %v", err)
 	}
-	called := session.CalledTools()
+	called := session.calledTools()
 	if len(called) != 1 || called[0] != "some_tool" {
 		t.Errorf("called = %v, want [some_tool]", called)
 	}
@@ -210,4 +211,20 @@ func TestSessionContextIncludesTheBrief(t *testing.T) {
 	if strings.Index(text, "session started:") > strings.Index(text, "Attempts that failed") {
 		t.Errorf("the brief should follow the session state:\n%s", text)
 	}
+}
+
+// calledTools returns the tools used this session, sorted. Only tests ask:
+// ContextReport reads the set itself.
+func (t *SessionTracker) calledTools() []string {
+	if t == nil {
+		return nil
+	}
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	names := make([]string, 0, len(t.called))
+	for name := range t.called {
+		names = append(names, name)
+	}
+	sort.Strings(names)
+	return names
 }

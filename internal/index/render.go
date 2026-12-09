@@ -17,50 +17,6 @@ import (
 	"github.com/cjrdz/githints/internal/textsafe"
 )
 
-// RenderNotes writes the per-file index notes and the root rollup from the
-// current index state. It never writes to per-file hint markdown (.githints/<path>.md)
-// or CHANGES.md, which are integrity-verified by the hint package.
-func RenderNotes(db *Store, root string) error {
-	// Built once here: a registry reload per file would re-read the repository's
-	// own specs for every note. Repo-aware so a language the checkout supplies
-	// takes part in the graph like any other.
-	registry := lang.NewRegistryForRoot(root)
-
-	// Let parsers install per-scan state for the render too. resolveImportPaths
-	// asks every indexed file for its import path, and without this a
-	// standalone `githints render` re-reads go.mod once per file. Inside a
-	// scan the hook is already active and installing it again is harmless.
-	defer lang.BeginScans(registry.AllParsers(), root)()
-	files, err := db.AllIndexedFiles()
-	if err != nil {
-		return fmt.Errorf("list indexed files: %w", err)
-	}
-
-	// Import keys are resolved once for the whole pass, for the notes and
-	// the rollup alike: resolving reads files for some languages (a C#
-	// namespace, a Kotlin package).
-	keys := resolveImportPathsFor(files, root, registry)
-
-	// Four queries in all rather than four per file.
-	src, err := loadBulkNotes(db)
-	if err != nil {
-		return err
-	}
-	w, err := safefs.NewWriter(githintsDir(root), safefs.StateDirPerm, 0o644)
-	if err != nil {
-		return fmt.Errorf("open .githints: %w", err)
-	}
-	defer w.Close()
-
-	if err := renderFileNotes(w, src, files, root, keys); err != nil {
-		return err
-	}
-	if err := renderIndexRollup(w, db, root, keys); err != nil {
-		return fmt.Errorf("render index rollup: %w", err)
-	}
-	return nil
-}
-
 // renderFileNotes writes the note of every file from src, removes the notes
 // of files no longer indexed. It needs no database, so a full scan runs it while SQLite stores the same rows.
 func renderFileNotes(w *safefs.Writer, src noteSource, files []string, root string, keys keyLookup) error {
@@ -401,10 +357,10 @@ type importKeys struct {
 	ofFile map[string]string
 }
 
-// noteSource is what a note is rendered from. A full render loads the whole
-// index in four queries (bulkNotes); the hook renders a handful of notes and
-// queries per file (dbNotes), since loading every row for twenty notes would
-// cost more than it saves.
+// noteSource is what a note is rendered from. A full scan renders from the
+// rows it just parsed (bulkNotes, built by memoryNotes); the hook renders a
+// handful of notes and queries per file (dbNotes), since loading every row for
+// twenty notes would cost more than it saves.
 type noteSource interface {
 	symbols(file string) ([]lang.Symbol, error)
 	facets(file string) ([]lang.Detected, error)
@@ -428,46 +384,12 @@ type bulkNotes struct {
 	byImported   map[string][]lang.Import
 }
 
-func loadBulkNotes(db *Store) (bulkNotes, error) {
-	n := bulkNotes{
-		bySymbolFile: map[string][]lang.Symbol{},
-		byFacetFile:  map[string][]lang.Detected{},
-		byImportFile: map[string][]lang.Import{},
-		byImported:   map[string][]lang.Import{},
-	}
-	symbols, err := db.AllSymbols()
-	if err != nil {
-		return n, fmt.Errorf("load symbols: %w", err)
-	}
-	for _, s := range symbols {
-		n.bySymbolFile[s.FilePath] = append(n.bySymbolFile[s.FilePath], s)
-	}
-	facets, err := db.Facets(FacetFilter{})
-	if err != nil {
-		return n, fmt.Errorf("load facets: %w", err)
-	}
-	for _, f := range facets {
-		n.byFacetFile[f.FilePath] = append(n.byFacetFile[f.FilePath], f)
-	}
-	// Ordered by file then import path: grouped by file this is
-	// ImportsForFile's order, and grouped by import path FilesImporting's.
-	imports, err := db.AllImports()
-	if err != nil {
-		return n, fmt.Errorf("load imports: %w", err)
-	}
-	for _, imp := range imports {
-		n.byImportFile[imp.FilePath] = append(n.byImportFile[imp.FilePath], imp)
-		n.byImported[imp.ImportedPath] = append(n.byImported[imp.ImportedPath], imp)
-	}
-	return n, nil
-}
-
-// memoryNotes groups a scan's rows the way loadBulkNotes' four queries return
+// memoryNotes groups a scan's rows the way dbNotes' per-file queries return
 // them -- symbols by line then name, facets by facet then line, a file's
 // imports by import path, an import path's importers by file -- and lists the
 // files AllIndexedFiles would. It reads the slices without changing them, so
 // they can be inserted at the same time. TestBulkAndPerFileNotesAreIdentical
-// pins the notes it renders against the database's.
+// pins the notes it renders against the per-file queries'.
 func memoryNotes(symbols []lang.Symbol, imports []lang.Import, facets []lang.Detected) (bulkNotes, []string) {
 	n := bulkNotes{
 		bySymbolFile: map[string][]lang.Symbol{},
