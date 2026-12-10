@@ -21,6 +21,30 @@ Versions are tagged from `main`; see [CONTRIBUTING.md](CONTRIBUTING.md#cutting-a
   the githints name is not, and modified builds must be renamed.
 - Contributions now need a DCO sign-off (`git commit -s`), checked on every
   pull request; see [CONTRIBUTING.md](CONTRIBUTING.md#sign-off).
+- A prompt-injection corpus: forged headings and entries, terminal escapes,
+  bidi and zero-width characters, HTML, links and a fake reminder line, planted
+  in the store, the index, notes and a commit subject, then read back through
+  every MCP read tool and CLI read command and the markdown githints writes.
+  It found the gaps fixed below.
+
+### Security
+
+- File, framework and facet names from the indexed repository now pass through
+  the same cleaning as recorded text in `find_facets`, `githints index facets`
+  and `githints index status`, and in the dependency graph's JSON and HTML
+  viewer (`get_dependency_graph`, `githints index graph`). A file name with a
+  newline could start a line of its own in `find_facets`, and the graph's JSON
+  carried bidi and zero-width characters through as they were.
+- `githints verify` cleans the paths and problems it lists.
+- No hint is rendered for a path with control or invisible characters. The
+  recorder already refused one, but a row written to the database directly, or
+  a file name git reported, produced a file under `.githints/` named with it.
+
+### Fixed
+
+- `githints render` no longer stops at the first hint it cannot write (on
+  Windows, a name with `:` or `<`): it reports each one, renders the rest and
+  `CHANGES.md`, then exits with an error.
 
 ## [0.6.0] - 2026-11-22
 

@@ -174,7 +174,10 @@ func TestRenderFileSkipsReservedNames(t *testing.T) {
 	st, root, cleanup := setup(t)
 	defer cleanup()
 
-	for _, f := range []string{"CHANGES", "changes", "INDEX", "index/x.go", "Index/y.go", ".obsidian/graph.json", "notes/plan.go", "Notes/x.md"} {
+	// The last three are names the recorder refuses but a row written to the
+	// database directly, or a file name from git, can still carry.
+	for _, f := range []string{"CHANGES", "changes", "INDEX", "index/x.go", "Index/y.go", ".obsidian/graph.json", "notes/plan.go", "Notes/x.md",
+		"a\n## forged.go", "b\x1b[2J.go", "c\u202egnp.go"} {
 		if _, err := st.Insert(store.Change{FilePath: f, Source: "agent", Summary: "clobber"}); err != nil {
 			t.Fatalf("Insert %s: %v", f, err)
 		}

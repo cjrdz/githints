@@ -3,10 +3,12 @@ package record
 import (
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/cjrdz/githints/internal/cli/initialize"
 	"github.com/cjrdz/githints/internal/clitest"
+	"github.com/cjrdz/githints/internal/store"
 )
 
 func TestRenderCommand(t *testing.T) {
@@ -35,6 +37,41 @@ func TestRenderCommand(t *testing.T) {
 	}
 	if _, err := os.Stat(changesPath); err != nil {
 		t.Fatalf("CHANGES.md not rendered after render command: %v", err)
+	}
+}
+
+// One hint that cannot be written must not stop the rest or CHANGES.md. The
+// hint for a.go is the file .githints/a.go.md, so the one for a.go.md/x
+// cannot make its directory there, on every OS (or, rendered first, a.go's
+// hint finds a directory in its place).
+func TestRenderKeepsGoingPastAFailedHint(t *testing.T) {
+	t.Setenv("GITHINTS_SALT_DIR", t.TempDir())
+	dir := clitest.ChdirTempRepo(t)
+	if err := initialize.InitQuiet(nil); err != nil {
+		t.Fatal(err)
+	}
+	st, err := store.Open(filepath.Join(dir, ".githints", "store.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for i, f := range []string{"a.go", "a.go.md/x", "z.go"} {
+		if _, err := st.Insert(store.Change{FilePath: f, Source: "agent", Summary: "s", RecordedAt: int64(1_700_000_000 + i)}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	st.Close()
+
+	errOut, _ := clitest.CaptureStderr(t, func() error {
+		_, err = clitest.CaptureStdout(t, Render)
+		return nil
+	})
+	if err == nil || !strings.Contains(errOut, "could not write the hint") {
+		t.Errorf("render = %v, stderr %q; want the failed hint reported", err, errOut)
+	}
+	for _, f := range []string{"CHANGES.md", "z.go.md"} {
+		if _, err := os.Stat(filepath.Join(dir, ".githints", f)); err != nil {
+			t.Errorf("%s not rendered after a failed hint: %v", f, err)
+		}
 	}
 }
 
