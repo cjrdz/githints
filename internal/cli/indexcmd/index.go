@@ -199,7 +199,7 @@ func Facets(args []string) error {
 		return nil
 	}
 	for _, f := range found {
-		line := fmt.Sprintf("%-10s %-12s %s:%d  %s", f.Facet, f.Framework, textsafe.OneLine(f.FilePath), f.Line, textsafe.OneLine(f.Name))
+		line := fmt.Sprintf("%-10s %-12s %s:%d  %s", textsafe.OneLine(f.Facet), textsafe.OneLine(f.Framework), textsafe.OneLine(f.FilePath), f.Line, textsafe.OneLine(f.Name))
 		if f.Detail != "" {
 			line += "  -> " + textsafe.OneLine(f.Detail)
 		}
@@ -277,13 +277,13 @@ func Status(args []string) error {
 	if len(meta.LanguageCounts) > 0 {
 		fmt.Println("language breakdown:")
 		for _, lang := range core.SortedStringKeys(meta.LanguageCounts) {
-			fmt.Printf("  - %s: %d\n", lang, meta.LanguageCounts[lang])
+			fmt.Printf("  - %s: %d\n", textsafe.OneLine(lang), meta.LanguageCounts[lang])
 		}
 	}
 	if facets, err := db.FacetBreakdown(); err == nil && len(facets) > 0 {
 		fmt.Println("framework facets:")
 		for _, f := range facets {
-			fmt.Printf("  - %s (%s): %d\n", f.Facet, f.Framework, f.Count)
+			fmt.Printf("  - %s (%s): %d\n", textsafe.OneLine(f.Facet), textsafe.OneLine(f.Framework), f.Count)
 		}
 	}
 	if meta.SkippedCount > 0 {

@@ -29,6 +29,7 @@ const MermaidSoftLimit = 300
 
 // Write renders g in format to w.
 func Write(w io.Writer, g index.Graph, format string) error {
+	g = displaySafe(g)
 	switch format {
 	case "json":
 		return writeJSON(w, g)
@@ -40,6 +41,40 @@ func Write(w io.Writer, g index.Graph, format string) error {
 		return writeHTML(w, g)
 	}
 	return fmt.Errorf("unknown format %q (want one of %s)", format, strings.Join(Formats, ", "))
+}
+
+// displaySafe returns g with every name passed through textsafe.OneLine.
+// Names come from the repository, and JSON, the HTML viewer's data block
+// included, escapes a control character only for whoever decodes it to get
+// it back, and leaves a bidi override or zero-width character as it is. One
+// function maps every node id and both ends of every edge, so edges still
+// name their nodes.
+func displaySafe(g index.Graph) index.Graph {
+	clean := textsafe.OneLine
+	all := func(ss []string) []string {
+		if ss == nil {
+			return nil
+		}
+		out := make([]string, len(ss))
+		for i, s := range ss {
+			out[i] = clean(s)
+		}
+		return out
+	}
+	out := g
+	out.Focus = clean(g.Focus)
+	out.Nodes = make([]index.GraphNode, len(g.Nodes))
+	for i, n := range g.Nodes {
+		n.ID, n.Dir, n.Language = clean(n.ID), clean(n.Dir), clean(n.Language)
+		n.Files, n.Facets = all(n.Files), all(n.Facets)
+		out.Nodes[i] = n
+	}
+	out.Edges = make([]index.GraphEdge, len(g.Edges))
+	for i, e := range g.Edges {
+		e.From, e.To = clean(e.From), clean(e.To)
+		out.Edges[i] = e
+	}
+	return out
 }
 
 func writeJSON(w io.Writer, g index.Graph) error {

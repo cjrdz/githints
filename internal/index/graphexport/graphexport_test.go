@@ -10,6 +10,7 @@ import (
 	"testing"
 
 	"github.com/cjrdz/githints/internal/index"
+	"github.com/cjrdz/githints/internal/textsafe"
 )
 
 func graphNamed(names ...string) index.Graph {
@@ -68,8 +69,9 @@ func TestHTMLCannotBeBrokenOutOf(t *testing.T) {
 		t.Fatalf("data block is not JSON: %v", err)
 	}
 	for i, n := range back.Nodes {
-		if n.ID != g.Nodes[i].ID {
-			t.Errorf("node %d round-tripped as %q, want %q", i, n.ID, g.Nodes[i].ID)
+		// Names reach the page through textsafe.OneLine, and only that changes.
+		if want := textsafe.OneLine(g.Nodes[i].ID); n.ID != want {
+			t.Errorf("node %d round-tripped as %q, want %q", i, n.ID, want)
 		}
 	}
 }

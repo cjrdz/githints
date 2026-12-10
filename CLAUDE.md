@@ -122,7 +122,11 @@ every one; if you find yourself deleting or weakening one of those tests, stop.
 - **One escaper and one sanitizer: `internal/textsafe`.** Recorded text, file
   names and symbol names reach markdown, terminals, MCP output and the graph
   viewer only through it. Record-time sanitizing runs *before* the secret scan;
-  a zero-width space used to hide a key from it.
+  a zero-width space used to hide a key from it. `clitest.Hostile` is the
+  injection corpus, planted past the recorder by `clitest.PlantHostile`;
+  `TestHostileTextStaysDataInEveryTool` and `...InEveryCommand` read it back
+  through every MCP read tool and CLI read command. A new output surface joins
+  them, and a new trick joins the corpus.
 - **A note is a plain file or it is not read.** `internal/notes` `Lstat`s every
   note and the `notes/` directory itself. `safefs.ReadFileIn` follows a link that
   stays inside `.githints/`, so `notes/x.md -> ../store.db` would otherwise be
