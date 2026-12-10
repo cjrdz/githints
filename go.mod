@@ -11,7 +11,7 @@ module github.com/cjrdz/githints
 go 1.26.11
 
 require (
-	github.com/mark3labs/mcp-go v1.7.0
+	github.com/mark3labs/mcp-go v1.8.0
 	modernc.org/sqlite v1.64.0
 )
 
