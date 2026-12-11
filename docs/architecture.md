@@ -442,6 +442,14 @@ signed, or clearing it in the database would erase the tamper evidence while the
 chain still verified clean. That is why the clock check runs in
 `store.CheckClockTamper` before the row is signed, rather than inside `Insert`.
 
+Every text field is valid UTF-8 when it is signed (`store.ValidUTF8`, applied
+by `InsertSigned` and `BatchRecord`; a file path that is not valid UTF-8 is
+refused). `encoding/json` writes each invalid byte as the same `\ufffd`, so two
+rows that differ only in which invalid byte they hold would sign identically.
+`VerifyChain` reports a signed row that is not valid UTF-8, and
+`FuzzVerifyChainDetectsAnyByteChange` checks that a change to any one byte of a
+signed column is reported.
+
 Reading the previous HMAC, signing and inserting happen in one transaction
 (`store.InsertSigned`, and `BatchRecord`'s own). Every transaction begins with
 the write lock (`_txlock=immediate`), so the MCP server, the hook and the CLI
