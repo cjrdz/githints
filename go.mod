@@ -5,10 +5,11 @@ module github.com/cjrdz/githints
 // all fixed by 1.25.13. Go 1.26.0–1.26.5 carry the same CVE classes, 1.26.7
 // carries net/http, net/textproto, crypto/tls and os CVEs fixed by 1.26.9,
 // 1.26.9 carries a crypto/x509 CVE fixed by 1.26.10, and 1.26.10 carries a
-// net/http server crash (GO-2026-6859) fixed by 1.26.11. CI builds from this
-// directive, so pinning the floor at a vulnerable minimum would ship release
-// binaries against a vulnerable stdlib.
-go 1.26.11
+// net/http server crash (GO-2026-6859) fixed by 1.26.11, and 1.26.11 carries
+// three net/http client CVEs (GO-2026-7049, -7051, -7052) fixed by 1.26.12.
+// CI builds from this directive, so pinning the floor at a vulnerable minimum
+// would ship release binaries against a vulnerable stdlib.
+go 1.26.12
 
 require (
 	github.com/mark3labs/mcp-go v1.8.0
