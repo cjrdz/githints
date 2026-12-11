@@ -328,12 +328,12 @@ every one; if you find yourself deleting or weakening one of those tests, stop.
 
 ### Dependency pins
 
-`mcp-go` is at `v1.7.x` (see `go.mod`). It was on a pre-release for a long time and its API
+`mcp-go` is at `v1.8.x` (see `go.mod`). It was on a pre-release for a long time and its API
 moved between them, so treat an upgrade as a real change with its own commit
 rather than a routine bump: build it, run the gate, and start the server to
 confirm `tools/list` still answers.
 
-`go.mod` requires Go 1.26.11. The floor exists to keep the standard-library CVEs
+`go.mod` requires Go 1.26.12. The floor exists to keep the standard-library CVEs
 out of release binaries — CI builds from this directive, so lowering it would
 ship against a vulnerable stdlib. `os.Root.MkdirAll`/`WriteFile`, which
 `internal/safefs` depends on, arrived in 1.25.

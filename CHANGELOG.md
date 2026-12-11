@@ -29,6 +29,10 @@ Versions are tagged from `main`; see [CONTRIBUTING.md](CONTRIBUTING.md#cutting-a
 
 ### Security
 
+- Built with Go 1.26.12 (the `go.mod` floor), which fixes three `net/http`
+  client vulnerabilities (GO-2026-7049, GO-2026-7051, GO-2026-7052).
+  `githints update`, the one command that makes HTTP requests, reaches them.
+
 - File, framework and facet names from the indexed repository now pass through
   the same cleaning as recorded text in `find_facets`, `githints index facets`
   and `githints index status`, and in the dependency graph's JSON and HTML
