@@ -26,6 +26,9 @@ Versions are tagged from `main`; see [CONTRIBUTING.md](CONTRIBUTING.md#cutting-a
   in the store, the index, notes and a commit subject, then read back through
   every MCP read tool and CLI read command and the markdown githints writes.
   It found the gaps fixed below.
+- A fuzz test that changes one byte of any signed column of any row (a change,
+  an outcome and a review receipt) and expects `githints verify` to report it.
+  It found the UTF-8 gap fixed below.
 
 ### Security
 
@@ -43,6 +46,24 @@ Versions are tagged from `main`; see [CONTRIBUTING.md](CONTRIBUTING.md#cutting-a
 - No hint is rendered for a path with control or invisible characters. The
   recorder already refused one, but a row written to the database directly, or
   a file name git reported, produced a file under `.githints/` named with it.
+
+- Recorded text is made valid UTF-8 before it is signed, and `githints verify`
+  reports a signed row that is not. The signature is taken over JSON, which
+  writes every invalid byte the same way, so in text that was not valid UTF-8
+  (a Latin-1 branch name, say) one invalid byte could be swapped for another
+  without breaking the chain. Each invalid byte is now stored as U+FFFD, and a
+  file path that is not valid UTF-8 is refused like one with a control
+  character; the commit hook skips that file with a warning.
+
+### Upgrade notes
+
+- `githints verify` reports a row that holds text which is not valid UTF-8,
+  with the problem "signed text is not valid UTF-8". githints never wrote one
+  from an MCP client (JSON arguments are always valid UTF-8); it can come from
+  a CLI argument, a branch name or a file name in another encoding. The row is
+  still correctly signed: the report says one of its bytes could be changed
+  undetected. `githints salt rotate` refuses to re-sign the log while it is
+  reported, unless run with `-force`.
 
 ### Fixed
 

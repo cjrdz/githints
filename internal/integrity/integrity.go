@@ -26,6 +26,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"unicode/utf8"
 
 	"github.com/cjrdz/githints/internal/gitutil"
 	"github.com/cjrdz/githints/internal/store"
@@ -447,6 +448,31 @@ func ComputeHMAC(key []byte, c store.Change) (string, error) {
 // under the current key.
 const ProblemHMACMismatch = "hmac does not recompute"
 
+// ProblemInvalidUTF8 is the Problem of a signed row holding text that is not
+// valid UTF-8. The payload is JSON, which writes every invalid byte as the same
+// \ufffd, so the HMAC cannot see one invalid byte replaced by another. githints
+// has repaired such text before signing since this check was added; a row that
+// still holds it was written before then or by something else.
+const ProblemInvalidUTF8 = "signed text is not valid UTF-8, so a byte edit there would not be detected"
+
+// invalidUTF8Field names the first signed text field of c that is not valid
+// UTF-8, or returns "".
+func invalidUTF8Field(c store.Change) string {
+	p := payloadFromChange(c)
+	for _, f := range []struct{ name, v string }{
+		{"prev_hmac", p.PrevHMAC}, {"file_path", p.FilePath}, {"branch", p.Branch},
+		{"source", p.Source}, {"summary", p.Summary}, {"reason", p.Reason},
+		{"diff_stat", p.DiffStat}, {"diff_hash", p.DiffHash}, {"agent_id", p.AgentID},
+		{"kind", p.Kind}, {"target_diff_hash", p.TargetDiffHash}, {"outcome", p.Outcome},
+		{"candidate_tree", p.CandidateTree}, {"base_commit", p.BaseCommit}, {"verdict", p.Verdict},
+	} {
+		if !utf8.ValidString(f.v) {
+			return f.name
+		}
+	}
+	return ""
+}
+
 // IntegrityError describes one broken link in the HMAC chain.
 type IntegrityError struct {
 	ID           int64
@@ -512,6 +538,13 @@ func VerifyChain(key []byte, rows []store.Change) []IntegrityError {
 				Problem:  ProblemHMACMismatch,
 				WantHMAC: want,
 				GotHMAC:  c.HMAC,
+			})
+		}
+
+		if f := invalidUTF8Field(c); f != "" {
+			errs = append(errs, IntegrityError{
+				ID:      c.ID,
+				Problem: fmt.Sprintf("%s (%s)", ProblemInvalidUTF8, f),
 			})
 		}
 

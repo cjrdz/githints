@@ -872,6 +872,7 @@ func scanChanges(rows *sql.Rows) ([]Change, error) {
 // time, inside the transaction and before signing. A supplied time is kept
 // as given: lowering or raising it would hide exactly what that check is for.
 func (s *Store) InsertSigned(c Change, sign func(Change) (string, error), stamped bool) (Change, error) {
+	c = ValidUTF8(c)
 	err := s.WithTx(func(tx *sql.Tx) error {
 		if stamped {
 			last, err := LastRecordedAtTx(tx)
@@ -902,6 +903,27 @@ func (s *Store) InsertSigned(c Change, sign func(Change) (string, error), stampe
 		return metaSet(tx, "last_recorded_at", strconv.FormatInt(s.advanceClock(c.RecordedAt), 10))
 	})
 	return c, err
+}
+
+// ValidUTF8 returns c with every text field made valid UTF-8, each invalid
+// byte replaced by U+FFFD. A row must be in this form before it is signed:
+// the HMAC is taken over JSON, and encoding/json writes every invalid byte as
+// the same \ufffd, so two rows that differ only in which invalid byte they
+// hold sign identically and a one-byte edit there would verify clean.
+// InsertSigned applies it; a writer that signs rows itself must call it first.
+// A file path is refused rather than repaired (recorder.ValidateFilePath),
+// because the repaired path would name a file that does not exist.
+func ValidUTF8(c Change) Change {
+	for _, f := range []*string{
+		&c.FilePath, &c.CommitHash, &c.Branch, &c.Source, &c.Summary, &c.Reason,
+		&c.DiffStat, &c.DiffHash, &c.AgentID, &c.PrevHMAC, &c.Kind,
+		&c.TargetDiffHash, &c.OutcomeState, &c.CandidateTree, &c.BaseCommit, &c.Verdict,
+	} {
+		if !utf8.ValidString(*f) {
+			*f = strings.ToValidUTF8(*f, "\uFFFD")
+		}
+	}
+	return c
 }
 
 // WithTx runs fn inside a SQLite transaction. It is the building block for

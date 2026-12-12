@@ -11,6 +11,7 @@ import (
 	"path/filepath"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/cjrdz/githints/internal/gitutil"
 	"github.com/cjrdz/githints/internal/hint"
@@ -96,6 +97,12 @@ func ValidateFilePath(p string) error {
 	if textsafe.Remove(p) != p {
 		return fmt.Errorf("file path contains control or invisible formatting characters: %q", p)
 	}
+	// The row is signed over JSON, which cannot tell one invalid byte from
+	// another (see store.ValidUTF8); repairing the path instead would record
+	// a file that does not exist.
+	if !utf8.ValidString(p) {
+		return fmt.Errorf("file path is not valid UTF-8: %q", p)
+	}
 	return nil
 }
 
@@ -167,6 +174,8 @@ func BatchRecord(st *store.Store, root string, key []byte, inputs []Input) error
 				rows[i].RecordedAt = floor
 			}
 			floor = rows[i].RecordedAt
+			// Same as InsertSigned: signed text must be valid UTF-8.
+			rows[i] = store.ValidUTF8(rows[i])
 			if key != nil {
 				rows[i].PrevHMAC = prev
 				h, err := integrity.ComputeHMAC(key, rows[i])
