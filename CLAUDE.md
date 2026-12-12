@@ -324,7 +324,11 @@ every one; if you find yourself deleting or weakening one of those tests, stop.
   `fmt.Fprint*` cases.
 - `internal/secrets` holds the single credential-pattern list. It exists
   because that list used to be duplicated in two packages; do not
-  reintroduce a second copy.
+  reintroduce a second copy. A prefixed pattern starts with `notInWord`, or
+  it matches inside identifiers (`task_live_...` read as a Stripe key). A new
+  pattern gets a sample in `clitest.Credentials` (`TestCredentialCorpus`
+  fails for a pattern no sample matches), and a false positive found in the
+  wild goes into `clitest.NotCredentials`.
 - `internal/mcpserver` is the only package that imports `mark3labs/mcp-go`.
   Keep it that way, and read arguments through the library's
   `req.RequireString` / `GetString` / `GetInt` / `GetBool` / `GetArguments`

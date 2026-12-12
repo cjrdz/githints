@@ -152,7 +152,7 @@ appear inside a recorded summary, a file name, or any other recorded text.
 Exceeding a limit is an error, never a silent truncation:
 
 - `summary` and `reason`: 4000 bytes each. A recognizable credential (cloud or
-  API key, GitHub or Slack token, private key, JWT) is refused outright. Control
+  API key, GitHub, GitLab, npm or Slack token, private key, JWT) is refused outright. Control
   characters, terminal escapes, bidi overrides and zero-width characters are
   removed before storing.
 - `record_outcome` note: 4000 bytes, required for `partial`, `failed` and

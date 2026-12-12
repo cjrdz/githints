@@ -29,6 +29,10 @@ Versions are tagged from `main`; see [CONTRIBUTING.md](CONTRIBUTING.md#cutting-a
 - A fuzz test that changes one byte of any signed column of any row (a change,
   an outcome and a review receipt) and expects `githints verify` to report it.
   It found the UTF-8 gap fixed below.
+- A credential corpus (`clitest.Credentials`, `clitest.NotCredentials`): every
+  known key shape in ten contexts, and ordinary text that resembles one, run
+  through the secret scan, diff redaction, the pre-commit check, change and
+  outcome records, and notes. Every pattern must be matched by a sample.
 
 ### Security
 
@@ -55,6 +59,11 @@ Versions are tagged from `main`; see [CONTRIBUTING.md](CONTRIBUTING.md#cutting-a
   file path that is not valid UTF-8 is refused like one with a control
   character; the commit hook skips that file with a warning.
 
+- More credential shapes are recognized wherever githints looks for them
+  (records, notes, `get_diff` redaction, the pre-commit check): AWS temporary
+  keys (`ASIA...`), GitLab personal access tokens, npm tokens, Slack app-level
+  tokens and OpenAI service-account and admin keys.
+
 ### Upgrade notes
 
 - `githints verify` reports a row that holds text which is not valid UTF-8,
@@ -67,6 +76,11 @@ Versions are tagged from `main`; see [CONTRIBUTING.md](CONTRIBUTING.md#cutting-a
 
 ### Fixed
 
+- A credential prefix inside a longer word no longer reads as a key: a summary
+  naming `task_live_...` was refused as a Stripe key, `task-ant-...` as an
+  Anthropic key and `laughs_...` as a GitHub token, and the pre-commit check
+  flagged the same lines. Each prefix must now start the text or follow a
+  character that cannot continue a word.
 - `githints render` no longer stops at the first hint it cannot write (on
   Windows, a name with `:` or `<`): it reports each one, renders the rest and
   `CHANGES.md`, then exits with an error.
