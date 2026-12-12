@@ -101,6 +101,14 @@ every one; if you find yourself deleting or weakening one of those tests, stop.
   `store.CheckClockTamper` runs in `recorder.prepare` *before* the row is
   signed, rather than inside `Insert`. Move it back and clearing the flag in
   the database becomes invisible to `githints verify`.
+- **Signed text is valid UTF-8.** The HMAC payload is JSON, and
+  `encoding/json` writes every invalid byte as `\ufffd`, so a byte edit inside
+  invalid text verified clean. `store.ValidUTF8` runs before every signature
+  (`InsertSigned`, `BatchRecord`'s loop), `ValidateFilePath` refuses a path
+  that is not valid UTF-8, and `VerifyChain` reports a signed row that is not.
+  `FuzzVerifyChainDetectsAnyByteChange` flips one byte of every signed column;
+  a column added to the payload joins its `signedFields`. A writer that signs
+  rows itself calls `ValidUTF8` first.
 - **All githints-managed file I/O goes through `internal/safefs`.**
   `recorder.ValidateFilePath` is a lexical check and cannot see a symlink or a
   Windows junction. Hints are written through an `os.Root` opened on

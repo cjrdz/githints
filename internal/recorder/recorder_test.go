@@ -219,6 +219,7 @@ func TestValidateFilePath(t *testing.T) {
 		{"../../etc/cron.d/malicious", "local, relative path"},
 		{"../bar.go", "local, relative path"},
 		{"..", "local, relative path"},
+		{"caf\xe9.go", "not valid UTF-8"}, // a Latin-1 name, as git reports it
 	}
 
 	for _, tt := range tests {
@@ -880,5 +881,43 @@ func TestConcurrentBatchAndRecordKeepOneChain(t *testing.T) {
 	}
 	if problems := integrity.VerifyChain(testKey, rows); len(problems) > 0 {
 		t.Fatalf("chain broken under mixed writers: %d problems, first: %+v", len(problems), problems[0])
+	}
+}
+
+// Text that is not valid UTF-8 is repaired before a row is signed, on both
+// write paths. The HMAC payload is JSON, which writes every invalid byte as
+// the same \ufffd, so a row holding one could have that byte swapped for
+// another invalid byte without VerifyChain noticing.
+func TestRecordedTextIsValidUTF8(t *testing.T) {
+	dir := t.TempDir()
+	st, err := store.Open(filepath.Join(dir, ".githints", "store.db"))
+	if err != nil {
+		t.Fatalf("Open: %v", err)
+	}
+	defer st.Close()
+
+	in := Input{FilePath: "a.go", Summary: "caf\xe9 menu", Reason: "r\x80", Branch: "feat/\xff", Source: "agent"}
+	if err := Record(st, dir, testKey, in); err != nil {
+		t.Fatalf("Record: %v", err)
+	}
+	in.FilePath = "b.go"
+	if err := BatchRecord(st, dir, testKey, []Input{in}); err != nil {
+		t.Fatalf("BatchRecord: %v", err)
+	}
+
+	rows, err := st.AllChanges()
+	if err != nil {
+		t.Fatalf("AllChanges: %v", err)
+	}
+	if len(rows) != 2 {
+		t.Fatalf("got %d rows, want 2", len(rows))
+	}
+	for _, c := range rows {
+		if c.Summary != "caf\uFFFD menu" || c.Reason != "r\uFFFD" || c.Branch != "feat/\uFFFD" {
+			t.Errorf("row %d stored %q / %q / %q, want each invalid byte as U+FFFD", c.ID, c.Summary, c.Reason, c.Branch)
+		}
+	}
+	if problems := integrity.VerifyChain(testKey, rows); len(problems) > 0 {
+		t.Fatalf("VerifyChain: %+v", problems)
 	}
 }
