@@ -119,7 +119,9 @@ that imports `net/http` (`TestOnlyUpdateImportsNetHTTP` fails otherwise); it
 never runs from a hook, the MCP server, `doctor`, `brief` or `init`. It talks
 https to github.com and GitHub's release-asset hosts only, refuses a redirect
 anywhere else, caps every response, and installs nothing whose SHA-256 does not
-match the release's `checksums.txt`.
+match the release's `checksums.txt`, and no `checksums.txt` that is not signed
+with the maintainer's offline release key (`checksums.txt.minisig`, from v0.7.0
+on; the public key is built into githints and the install scripts).
 
 **Notes are not integrity-checked.** Nothing signs a note in `.githints/notes/`:
 whoever can write that directory can write a note. githints scans notes for

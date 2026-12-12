@@ -58,7 +58,12 @@ every one; if you find yourself deleting or weakening one of those tests, stop.
   package that imports `net/http` (`TestOnlyUpdateImportsNetHTTP`), and nothing
   calls it from a hook, the MCP server, `doctor`, `brief`, `init` or `upgrade`.
   It accepts https to GitHub hosts only, re-checks every redirect, caps every
-  read, and installs nothing that fails the release checksum.
+  read, and installs nothing that fails the release checksum or whose
+  `checksums.txt` lacks a minisign signature by a key in `releaseKeys`. The
+  verifier is standard library only (`crypto/ed25519`, legacy `-l` signatures);
+  the install scripts' `RELEASE_KEY` must be one of `releaseKeys`, and
+  `.goreleaser.yml` keeps `draft: true` until `scripts/sign-release.sh`
+  publishes (`TestScriptsAndReleaseConfigAgreeOnSigning`).
 - **Nothing but JSON-RPC on stdout in `serve` mode.** A stray `fmt.Println`
   anywhere reachable from `internal/cli/serve.Run` corrupts the framing for every client.
   Diagnostics go to stderr.
@@ -195,7 +200,8 @@ every one; if you find yourself deleting or weakening one of those tests, stop.
   as the CLI's `-limit` is), `store.MaxSearchQueryLen`, `maxSearchWords`, `maxSearchWordLen`,
   `maxSymbolNameLen`, `secrets.MaxDiffResultBytes`, `maxGraphNodesMCP`,
   `gitutil.MaxOutputBytes`, the `config.json` index ceilings, and in
-  `internal/update` `maxArchiveBytes`, `maxChecksumsBytes`, `maxBinaryBytes`.
+  `internal/update` `maxArchiveBytes`, `maxChecksumsBytes`, `maxSignatureBytes`,
+  `maxBinaryBytes`; `gitutil.MaxRangeCommits`.
 - **`BatchRecord` is one transaction.** A partial batch leaves the caller
   unable to tell what landed.
 - **The `commands` table in `internal/cli/cli.go` is the single source of dispatch.**
