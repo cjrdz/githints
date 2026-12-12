@@ -528,7 +528,7 @@ MCP client passes none, githints records `client:<name>/<version>` from the
 client's own `initialize` request, shortened to fit), batches of
 at most 100 (atomic: all rows land or none), search queries 500 bytes (in plain
 words, at most 10 words of 64 bytes each), every `limit` between 1 and 500. A summary or reason carrying a recognizable credential
-(cloud or API key, GitHub or Slack token, private key, JWT) is refused. Control
+(cloud or API key, GitHub, GitLab, npm or Slack token, private key, JWT) is refused. Control
 characters, terminal escapes, bidi overrides and zero-width characters are
 removed before storing.
 
@@ -538,7 +538,7 @@ The `pre-commit` hook checks three things, in this order:
 
 - **Lines that look like credentials.** Every line the commit adds is checked
   against the same credential shapes record_change refuses (cloud and API keys,
-  GitHub and Slack tokens, private keys, JWTs), after removing the invisible
+  GitHub, GitLab, npm and Slack tokens, private keys, JWTs), after removing the invisible
   characters that could split a key. The hook names the file and line, never
   the value. `.githintsignore` does not apply. `GITHINTS_SECRET_BLOCK=1` makes it
   stop the commit.
