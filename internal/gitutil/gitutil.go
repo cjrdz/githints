@@ -700,6 +700,73 @@ func RefExists(ref string) bool {
 	return err == nil
 }
 
+// MaxRangeCommits bounds how many commits CommitsInRange returns: a range is
+// typed by a person and a mistyped one (a lone "HEAD") names the whole history.
+const MaxRangeCommits = 1000
+
+// RangeCommit is one commit of a range. AuthorEmail and Subject are the
+// commit's own text, written by whoever made it: escape them before printing.
+type RangeCommit struct{ Hash, AuthorEmail, Subject string }
+
+// CommitsInRange lists the non-merge commits of a revision range
+// ("origin/main..HEAD"), newest first. The range reaches argv, so it is
+// refused when any side starts with '-' (it would be read as an option) or
+// holds a space or control character, and a trailing "--" keeps git from
+// reading it as a path. More than MaxRangeCommits commits is an error.
+func CommitsInRange(rng string) ([]RangeCommit, error) {
+	if rng == "" || len(rng) > 256 || strings.ContainsFunc(rng, func(r rune) bool { return r <= ' ' || r == 0x7f }) {
+		return nil, fmt.Errorf("invalid revision range %q", rng)
+	}
+	for _, side := range strings.Split(strings.ReplaceAll(rng, "...", ".."), "..") {
+		if strings.HasPrefix(side, "-") {
+			return nil, fmt.Errorf("invalid revision range %q", rng)
+		}
+	}
+	out, err := run("log", "--no-merges", "--no-notes", "--format=%H%x00%ae%x00%s",
+		fmt.Sprintf("--max-count=%d", MaxRangeCommits+1), rng, "--")
+	if err != nil {
+		return nil, fmt.Errorf("list commits in %q: %w", rng, err)
+	}
+	var commits []RangeCommit
+	for _, line := range strings.Split(out, "\n") {
+		f := strings.SplitN(line, "\x00", 3)
+		if len(f) != 3 || f[0] == "" || !IsValidCommitish(f[0]) {
+			continue
+		}
+		commits = append(commits, RangeCommit{Hash: f[0], AuthorEmail: f[1], Subject: f[2]})
+	}
+	if len(commits) > MaxRangeCommits {
+		return nil, fmt.Errorf("revision range %q has more than %d commits; narrow it", rng, MaxRangeCommits)
+	}
+	return commits, nil
+}
+
+// PatchID returns git's stable patch-id of one commit: a hash of its diff
+// that ignores line numbers and whitespace, so a commit amended without
+// changing its content, or rebased without conflicts, keeps it. A commit
+// whose diff is larger than MaxOutputBytes, or that no longer exists, is an
+// error; callers treat that as "no match".
+func PatchID(hash string) (string, error) {
+	if err := requireHash(hash); err != nil {
+		return "", err
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), defaultTimeout)
+	defer cancel()
+	diff, err := runLimited(ctx, nil, MaxOutputBytes, "show", "--no-ext-diff", "--no-textconv", "--no-color", "--no-notes", "--format=", hash)
+	if err != nil {
+		return "", err
+	}
+	out, err := runLimited(ctx, bytes.NewReader(diff), 4<<10, "patch-id", "--stable")
+	if err != nil {
+		return "", err
+	}
+	id, _, _ := strings.Cut(strings.TrimSpace(string(out)), " ")
+	if id == "" {
+		return "", fmt.Errorf("commit %s has no diff", hash)
+	}
+	return id, nil
+}
+
 // requireHash is IsValidCommitish for callers where "" (the working tree) is
 // not an answer: the value lands in argv, so it must be hex and non-empty.
 func requireHash(hash string) error {

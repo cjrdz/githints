@@ -87,7 +87,7 @@ var commands = map[string]func(args []string) error{
 	"note":           notecmd.Run,
 	"export":         func(args []string) error { return exportcmd.Run(args, versionString()) },
 	"uninstall":      teardown.Uninstall,
-	"verify":         noArgs(verify.Run),
+	"verify":         verify.Run,
 	"anchors":        anchors.Run,
 	"log":            read.Log,
 	"brief":          read.Brief,
@@ -151,7 +151,9 @@ Usage:
                                   markdown notes under .githints/notes/ (githints note help)
   githints export -o DIR [-duckdb] [-no-notes]
                                   write the log, hints and notes as files for people and notebooks
-  githints verify                 check HMAC chain + markdown consistency
+  githints verify [-require-recorded=RANGE]
+                                  check the HMAC chain, markdown, anchors and receipts; with
+                                  RANGE, also fail on commits no agent described
   githints anchors push|fetch [REMOTE]
                                   share the Merkle anchors (refs/notes/githints) with a remote
   githints log [-file=F] [-query=Q] [-since=T] [-until=T] [-limit=N]
