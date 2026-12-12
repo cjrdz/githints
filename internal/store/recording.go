@@ -117,3 +117,37 @@ func agentName(agentID string) string {
 	}
 	return agentID
 }
+
+// AgentCommitsTouching returns the commits that agent or llm change rows name
+// for any of files, newest first, at most limit of them, leaving out except.
+// verify -require-recorded uses it to find the commit an amended or rebased
+// commit was made from: the agent's rows stay with the original hash.
+func (s *Store) AgentCommitsTouching(files []string, except string, limit int) ([]string, error) {
+	if len(files) == 0 || limit <= 0 {
+		return nil, nil
+	}
+	args := make([]any, 0, len(files)+2)
+	args = append(args, except)
+	for _, f := range files {
+		args = append(args, f)
+	}
+	args = append(args, limit)
+	rows, err := s.db.Query(`SELECT commit_hash FROM changes
+		WHERE kind = 'change' AND source IN ('agent', 'llm')
+		  AND commit_hash != '' AND commit_hash != ?
+		  AND file_path IN (?`+strings.Repeat(", ?", len(files)-1)+`)
+		GROUP BY commit_hash ORDER BY MAX(id) DESC LIMIT ?`, args...)
+	if err != nil {
+		return nil, fmt.Errorf("agent commits touching files: %w", err)
+	}
+	defer rows.Close()
+	var out []string
+	for rows.Next() {
+		var h string
+		if err := rows.Scan(&h); err != nil {
+			return nil, err
+		}
+		out = append(out, h)
+	}
+	return out, rows.Err()
+}

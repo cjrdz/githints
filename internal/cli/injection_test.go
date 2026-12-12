@@ -1,12 +1,14 @@
 package cli
 
 import (
+	"errors"
 	"io/fs"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
 
+	"github.com/cjrdz/githints/internal/cli/core"
 	"github.com/cjrdz/githints/internal/cli/initialize"
 	"github.com/cjrdz/githints/internal/clitest"
 )
@@ -121,5 +123,28 @@ func TestHostileTextStaysDataInEveryCommand(t *testing.T) {
 	clitest.CheckHTML(t, "notes.html", string(page), "notes-data")
 	if !strings.Contains(string(page), clitest.Anchor) {
 		t.Error("notes.html holds no recorded text, so nothing was checked")
+	}
+
+	// verify -require-recorded prints the subject of a commit no agent
+	// described. The planted commit is described, so add one that is not,
+	// with hooks off as PlantHostile commits.
+	if err := os.WriteFile(filepath.Join(dir, "undescribed.go"), []byte("package app\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	clitest.RunGit(t, dir, "add", "undescribed.go")
+	subject := strings.ReplaceAll(clitest.Hostile[7]+clitest.Hostile[10]+clitest.Hostile[12], "\n", " ")
+	clitest.RunGit(t, dir, "-c", "core.hooksPath="+os.DevNull, "commit", "-q", "-m", subject)
+	out, err := clitest.CaptureStdout(t, func() error {
+		return commands["verify"]([]string{"-require-recorded=HEAD~1..HEAD"})
+	})
+	clitest.CheckDisplay(t, "githints verify -require-recorded", out)
+	switch {
+	case err != nil && !errors.Is(err, core.ErrVerifyFailed):
+		// On Windows the hostile names cannot be files, so comparing the
+		// rendered markdown errors out before this check runs; the other
+		// platforms cover it.
+		t.Logf("verify stopped before -require-recorded: %v", err)
+	case !strings.Contains(out, clitest.Anchor):
+		t.Errorf("verify -require-recorded did not print the commit's subject, so nothing was checked:\n%s", out)
 	}
 }

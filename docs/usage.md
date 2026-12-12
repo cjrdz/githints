@@ -704,6 +704,34 @@ have no anchors, so run it on pull requests rather than on pushes. The check
 that catches an edited log is still `githints anchors fetch && githints verify`
 on a machine that has the store, for example before tagging a release.
 
+### Requiring that agents described the work
+
+An anchor proves the hooks ran, not that an agent said why. On a machine that
+has the store, `verify` can also check that:
+
+```sh
+githints verify -require-recorded=origin/main..HEAD
+```
+
+It fails (exit 3) when a commit in the range has no file an agent or `llm`
+row describes: one only the post-commit hook noticed, or one made with the
+hooks off. A commit counts as described when any one of its files is, so the
+lockfiles and generated files an agent leaves unrecorded do not fail it. It
+skips merge commits, commits by GitHub bots (`...[bot]@users.noreply.github.com`,
+like Dependabot's), and commits that change nothing outside `.githints/`.
+Without the flag `verify` checks what it always did.
+
+An amend, rebase or cherry-pick gives a commit a new hash, and the agent's rows
+stay with the old one. A commit is still counted as described when an earlier
+commit an agent described, touching the same files, has the same
+`git patch-id`: an amend that only rewords the message, or a rebase without
+conflicts, keeps it. A squash does not, and neither does a rewrite after
+`git gc` pruned the original, so run it on your branch before it is squashed:
+in a `pre-push` hook, say, or before opening a pull request. It reads
+`commit_hash`, which is outside the HMAC, so it checks how the work was
+recorded, not whether the log was edited; that is still `verify` itself.
+Ranges are capped at 1000 commits.
+
 ### History rewrites
 
 `commit --amend`, `rebase` (interactive or not), `cherry-pick` and a later
