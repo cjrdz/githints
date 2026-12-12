@@ -34,7 +34,7 @@ func TestVerifyDetectsRowsDeletedAfterAnchoring(t *testing.T) {
 	if err := hooks.HookRun(); err != nil {
 		t.Fatalf("HookRun: %v", err)
 	}
-	if err := Run(); err != nil {
+	if err := Run(nil); err != nil {
 		t.Fatalf("verify on an untouched log: %v", err)
 	}
 
@@ -55,7 +55,7 @@ func TestVerifyDetectsRowsDeletedAfterAnchoring(t *testing.T) {
 	}
 	st.Close()
 
-	if err := Run(); err == nil {
+	if err := Run(nil); err == nil {
 		t.Fatal("verify passed after the newest anchored row was deleted")
 	}
 }
@@ -82,7 +82,7 @@ func TestVerifyCoversOutcomes(t *testing.T) {
 	if err := record.Outcome([]string{"-id=1", "-state=failed", "-note=does not build on windows"}); err != nil {
 		t.Fatalf("Outcome: %v", err)
 	}
-	if err := Run(); err != nil {
+	if err := Run(nil); err != nil {
 		t.Fatalf("verify with an outcome in the log: %v", err)
 	}
 
@@ -101,7 +101,7 @@ func TestVerifyCoversOutcomes(t *testing.T) {
 		}
 	}
 	tamper("UPDATE changes SET outcome = 'worked' WHERE kind = 'outcome'")
-	if err := Run(); err == nil {
+	if err := Run(nil); err == nil {
 		t.Fatal("verify passed after an outcome was rewritten from failed to worked")
 	}
 }

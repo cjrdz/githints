@@ -29,6 +29,12 @@ Versions are tagged from `main`; see [CONTRIBUTING.md](CONTRIBUTING.md#cutting-a
 - A fuzz test that changes one byte of any signed column of any row (a change,
   an outcome and a review receipt) and expects `githints verify` to report it.
   It found the UTF-8 gap fixed below.
+- `githints verify -require-recorded=RANGE` also fails when a commit in the
+  range has no file an agent described: one only the commit hook noticed, or
+  one made with the hooks off. Opt-in, for a `pre-push` hook or a release
+  check; an amended or rebased commit is matched to its original by
+  `git patch-id`, and bot commits are skipped. See
+  [Requiring that agents described the work](docs/usage.md#requiring-that-agents-described-the-work).
 - A credential corpus (`clitest.Credentials`, `clitest.NotCredentials`): every
   known key shape in ten contexts, and ordinary text that resembles one, run
   through the secret scan, diff redaction, the pre-commit check, change and

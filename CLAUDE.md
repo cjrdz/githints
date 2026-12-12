@@ -34,7 +34,12 @@ A self-contained mingw-w64 works:
 winget install BrechtSanders.WinLibs.POSIX.UCRT
 ```
 
-Tests shell out to the real `git`, so it must be on `PATH`. Tests that need a
+Tests shell out to the real `git`, so it must be on `PATH`. In a test
+repository where `init` installed the hooks, every `git commit` must pass
+`-c core.hooksPath=` + `os.DevNull` and call `hooks.HookRun` itself: the hooks
+run `os.Executable()`, which is the test binary, so one commit with hooks on
+reruns the test, which commits again, until the machine runs out of processes
+(it took a WSL instance down). Tests that need a
 file symlink skip on Windows without Developer Mode; directory links fall back
 to a junction (`mklink /J`), which needs no elevation. Two tests run the `go`
 tool: `TestHistoryRewritesKeepVerifyClean` builds the binary so git can run the
