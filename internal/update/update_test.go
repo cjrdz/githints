@@ -210,13 +210,20 @@ type fakeRelease struct {
 	latestLoc string // overrides the /releases/latest redirect
 	assetLoc  string // when set, every download redirects here
 	t         *testing.T
+
+	// The release is signed with signer, whose public key the client
+	// trusts, at the moment checksums.txt.minisig is requested, so a test
+	// that edits checksums.txt still gets a valid signature. A test that
+	// sets assets[sigName] itself serves that instead; noSig serves none.
+	signer testKey
+	noSig  bool
 }
 
 func newFakeRelease(t *testing.T, tag, binary string) *fakeRelease {
 	archive := tarGz(t, file("githints", binary), file("LICENSE", "x"))
 	name := ArchiveName(tag, "linux", "amd64")
 	sum := sha256.Sum256(archive)
-	return &fakeRelease{tag: tag, t: t, assets: map[string][]byte{
+	return &fakeRelease{tag: tag, t: t, signer: newTestKey(t), assets: map[string][]byte{
 		name:            archive,
 		"checksums.txt": []byte(fmt.Sprintf("%s  %s\n%s  other.zip\n", hex.EncodeToString(sum[:]), name, strings.Repeat("0", 64))),
 	}}
@@ -241,7 +248,14 @@ func (f *fakeRelease) serve() (*Client, *httptest.Server) {
 		http.Redirect(w, r, "/assets/"+name, http.StatusFound)
 	})
 	mux.HandleFunc("/assets/", func(w http.ResponseWriter, r *http.Request) {
-		data, ok := f.assets[filepath.Base(r.URL.Path)]
+		name := filepath.Base(r.URL.Path)
+		if name == sigName && !f.noSig {
+			if _, set := f.assets[sigName]; !set {
+				_, _ = w.Write(f.signer.sign(f.assets["checksums.txt"], "timestamp:1 file:checksums.txt"))
+				return
+			}
+		}
+		data, ok := f.assets[name]
 		if !ok {
 			http.NotFound(w, r)
 			return
@@ -250,7 +264,9 @@ func (f *fakeRelease) serve() (*Client, *httptest.Server) {
 	})
 	srv = httptest.NewTLSServer(mux)
 	f.t.Cleanup(srv.Close)
-	return newClient(srv.Client(), srv.URL, map[string]bool{"127.0.0.1": true}, "test"), srv
+	c := newClient(srv.Client(), srv.URL, map[string]bool{"127.0.0.1": true}, "test")
+	c.keys = []string{f.signer.public}
+	return c, srv
 }
 
 func target(t *testing.T) string {
@@ -324,6 +340,18 @@ func TestInstall(t *testing.T) {
 			f.assets["checksums.txt"] = []byte(strings.Repeat("ab", 32) + "  other.tar.gz\n")
 		}, nil, "not listed in checksums.txt"},
 		{"no checksums.txt", func(f *fakeRelease, _ string) { delete(f.assets, "checksums.txt") }, nil, "unverified"},
+		{"no signature", func(f *fakeRelease, _ string) { f.noSig = true }, nil, "refusing to install an unsigned release"},
+		{"signed by a key the build does not trust", func(f *fakeRelease, _ string) {
+			f.assets[sigName] = newTestKey(f.t).sign(f.assets["checksums.txt"], "timestamp:1")
+		}, nil, "which this build does not trust"},
+		{"signature over other checksums", func(f *fakeRelease, _ string) {
+			f.assets[sigName] = f.signer.sign([]byte("something else"), "timestamp:1")
+		}, nil, "signature does not match checksums.txt"},
+		{"altered trusted comment", func(f *fakeRelease, _ string) {
+			sig := f.signer.sign(f.assets["checksums.txt"], "timestamp:1")
+			f.assets[sigName] = bytes.Replace(sig, []byte("timestamp:1"), []byte("timestamp:2"), 1)
+		}, nil, "trusted comment was altered"},
+		{"oversized signature", func(f *fakeRelease, _ string) { f.assets[sigName] = make([]byte, maxSignatureBytes+1) }, nil, "limit"},
 		{"no asset for this architecture", nil, func(o Options) Options { o.GOARCH = "riscv64"; return o }, "has no githints_0.5.0_linux_riscv64.tar.gz"},
 		{"redirect to a host that is not GitHub", func(f *fakeRelease, _ string) { f.assetLoc = "https://example.com/githints.tar.gz" }, nil, "not a GitHub release host"},
 		{"redirect to plain http", func(f *fakeRelease, srvURL string) {
@@ -337,10 +365,14 @@ func TestInstall(t *testing.T) {
 			f.assets["githints_0.5.0_linux_amd64.tar.gz"] = make([]byte, maxArchiveBytes+1)
 		}, nil, "limit"},
 		{"binary that does not run", func(f *fakeRelease, _ string) {
-			*f = *newFakeRelease(f.t, "v0.5.0", "garbage")
+			nf := newFakeRelease(f.t, "v0.5.0", "garbage")
+			nf.signer = f.signer
+			*f = *nf
 		}, nil, "did not run"},
 		{"binary reporting another version", func(f *fakeRelease, _ string) {
-			*f = *newFakeRelease(f.t, "v0.5.0", "binary 0.4.9")
+			nf := newFakeRelease(f.t, "v0.5.0", "binary 0.4.9")
+			nf.signer = f.signer
+			*f = *nf
 		}, nil, "did not run as version 0.5.0"},
 		{"downgrade", nil, func(o Options) Options { o.Current = "0.6.0"; return o }, "downgrading needs"},
 		{"package-managed binary", nil, func(o Options) Options { o.Target = "/usr/bin/githints"; return o }, "apt"},

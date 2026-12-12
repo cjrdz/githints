@@ -91,7 +91,7 @@ client setup are in the [usage guide](docs/usage.md).
   interactive HTML viewer; Mermaid, Graphviz and JSON exports are one flag away.
 - **Works with any MCP client**, with standard tool annotations (read-only,
   append, destructive) and CLI equivalents for every read tool.
-- **Updates itself.** `githints update` installs a checksum-verified release
+- **Updates itself.** `githints update` installs a signed, checksum-verified release
   (the only command that uses the network); `githints upgrade` brings each
   repository's hooks, agent instructions and index in line with it.
 

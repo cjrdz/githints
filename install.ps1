@@ -31,6 +31,9 @@ $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
 
 $Repo = 'cjrdz/githints'
+# The minisign public key releases are signed with: the same key `githints
+# update` trusts (internal/update releaseKeys; a test keeps them equal).
+$ReleaseKey = 'RWRJmZZ83vnrpBT7nt0nOqvLhpFE3GOS2UKGX69zvQVvSlQduHvuv0ZJ'
 
 function Get-TargetArch {
     # PROCESSOR_ARCHITECTURE reports the *process* architecture, so a 32-bit
@@ -158,6 +161,29 @@ try {
             } else {
                 Fail-Unverified "build provenance attestation did not verify for $archive"
             }
+        }
+    }
+
+    # The signature over checksums.txt is made with the maintainer's offline
+    # key, the one `githints update` checks. Checked when minisign is
+    # installed. A bad signature is fatal; a missing one is not, since
+    # releases before v0.7.0 were not signed.
+    if ((Test-Path $sumsPath) -and (Get-Command minisign -ErrorAction SilentlyContinue)) {
+        $sigPath = Join-Path $tmp 'checksums.txt.minisig'
+        $haveSig = $true
+        try {
+            Invoke-WebRequest -Uri "$base/checksums.txt.minisig" -OutFile $sigPath -UseBasicParsing
+        } catch {
+            $haveSig = $false
+        }
+        if ($haveSig) {
+            if ((Invoke-Native { minisign -Vq -m $sumsPath -x $sigPath -P $ReleaseKey }) -eq 0) {
+                Write-Host 'signature ok'
+            } else {
+                throw 'the signature over checksums.txt did not verify'
+            }
+        } else {
+            Write-Warning "$Version has no checksums.txt.minisig (releases before v0.7.0 are unsigned)"
         }
     }
 

@@ -45,7 +45,9 @@ against the release `checksums.txt` before installing. If the checksum cannot be
 checked at all (no `checksums.txt`, or no SHA-256 tool), they stop rather than
 install an unverified binary. When the GitHub CLI is installed and signed in,
 they also run `gh attestation verify` to confirm the archive was built by this
-repository's release workflow.
+repository's release workflow. When [minisign](https://jedisct1.github.io/minisign/)
+is installed, they check `checksums.txt.minisig`, the maintainer's signature
+over `checksums.txt` (from v0.7.0 on), and stop if it does not verify.
 
 ```sh
 # Linux / macOS
@@ -880,8 +882,15 @@ does the install.
 `githints update` is the only command that uses the network. It finds the
 latest release the way `install.sh` does (the redirect from
 `github.com/cjrdz/githints/releases/latest`), downloads the archive for this
-OS and architecture and `checksums.txt`, refuses on a checksum mismatch or a
-missing entry, checks that the new binary runs and reports the expected
+OS and architecture, `checksums.txt` and its signature
+`checksums.txt.minisig`, and refuses a release whose signature does not verify
+with a key built into githints, then a checksum mismatch or a missing entry.
+`checksums.txt` sits beside the archive, so on its own it only catches a broken
+download; the signature is made with a key the maintainer keeps offline, so a
+changed release asset or a compromised release workflow cannot produce one.
+Releases before v0.7.0 are not signed and `update` does not install them: use
+the install script with `GITHINTS_VERSION` to go back to one. It then checks
+that the new binary runs and reports the expected
 version, and only then replaces the running one by rename. On Windows the old
 binary is kept as `githints.exe.old` until a later run removes it, or as
 `githints.exe.old-1`, `-2`... while an MCP server still runs an earlier one.
@@ -1051,8 +1060,9 @@ commits.
 
 **`githints update` refuses.** It names the reason: a binary owned by a package
 manager or `go install` is updated there; a `dev` build needs `-force`; an older
-release needs both `-version` and `-force`; a checksum mismatch or an archive
-missing from `checksums.txt` is never installed. "cannot write next to" means
+release needs both `-version` and `-force`; a release without a valid
+signature (every release before v0.7.0 has none), a checksum mismatch or an
+archive missing from `checksums.txt` is never installed. "cannot write next to" means
 the binary is in a directory you cannot write to, such as a root-owned
 `/usr/local/bin`: run the `sudo` command it prints (an elevated terminal on
 Windows), or reinstall into a directory you own with `GITHINTS_BIN_DIR`. The

@@ -18,6 +18,9 @@
 set -eu
 
 REPO="cjrdz/githints"
+# The minisign public key releases are signed with: the same key `githints
+# update` trusts (internal/update releaseKeys; a test keeps them equal).
+RELEASE_KEY="RWRJmZZ83vnrpBT7nt0nOqvLhpFE3GOS2UKGX69zvQVvSlQduHvuv0ZJ"
 
 die() {
 	echo "githints install: $*" >&2
@@ -144,6 +147,23 @@ main() {
 			echo "attestation ok"
 		else
 			unverified "build provenance attestation did not verify for $archive"
+		fi
+	fi
+
+	# The signature over checksums.txt is made with the maintainer's offline
+	# key, the one `githints update` checks; it proves origin even if the
+	# release itself was tampered with. Checked when minisign is installed. A
+	# bad signature is fatal; a missing one is not, since releases before
+	# v0.7.0 were not signed.
+	if [ -f "$tmp/checksums.txt" ] && command -v minisign >/dev/null 2>&1; then
+		if curl -fsSL "$base/checksums.txt.minisig" -o "$tmp/checksums.txt.minisig" 2>/dev/null; then
+			if minisign -Vq -m "$tmp/checksums.txt" -x "$tmp/checksums.txt.minisig" -P "$RELEASE_KEY" >/dev/null 2>&1; then
+				echo "signature ok"
+			else
+				die "the signature over checksums.txt did not verify"
+			fi
+		else
+			echo "githints install: $version has no checksums.txt.minisig (releases before v0.7.0 are unsigned)" >&2
 		fi
 	fi
 

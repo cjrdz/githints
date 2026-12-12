@@ -99,6 +99,11 @@ release:
   # it never becomes "Latest": install.sh, install.ps1 and `githints update`
   # all follow releases/latest, and would otherwise hand everyone the rc.
   prerelease: auto
+  # Published as a draft: `githints update` and the install scripts follow
+  # releases/latest, which never shows a draft, so nobody is offered a release
+  # before the maintainer has checked it and signed checksums.txt with the
+  # offline key. scripts/sign-release.sh verifies, signs and publishes it.
+  draft: true
   # The annotated tag's body becomes the top of the release notes, so a
   # per-release upgrade warning is written once — in the tag — instead of being
   # bolted on afterwards with `gh release edit`.
