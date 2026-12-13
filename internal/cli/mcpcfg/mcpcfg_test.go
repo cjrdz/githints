@@ -140,3 +140,27 @@ func TestProjectConfigFilesDeduplicatesSharedFiles(t *testing.T) {
 		}
 	}
 }
+
+// Where each client reads Agent Skills in a project, from its documentation
+// (checked 2026-12). Claude Code reads only .claude/skills; most others read
+// the shared .agents/skills. Continue's location comes from its source, as it
+// publishes no page for it. A client missing here gets no skill.
+func TestClientSkillDirs(t *testing.T) {
+	want := map[string]string{
+		"claude":   ".claude/skills",
+		"opencode": ".agents/skills",
+		"codex":    ".agents/skills",
+		"vscode":   ".github/skills",
+		"cursor":   ".agents/skills",
+		"zed":      ".agents/skills",
+		"kiro":     ".kiro/skills",
+		"gemini":   ".agents/skills",
+		"junie":    ".junie/skills",
+		"continue": ".claude/skills",
+	}
+	for _, c := range Clients() {
+		if got := filepath.ToSlash(c.SkillsDir()); got != want[c.Name()] {
+			t.Errorf("%s: skills dir %q, want %q", c.Name(), got, want[c.Name()])
+		}
+	}
+}

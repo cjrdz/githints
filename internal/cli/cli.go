@@ -175,7 +175,7 @@ Usage:
                                   export the file dependency graph (default: an
                                   offline viewer at .githints/graph.html)
   githints doctor                 check hooks, salt, store, log, config, index and MCP setup
-  githints setup [-clients=a,b|all] [-dry-run] [-list] [-update] [-print]
+  githints setup [-clients=a,b|all] [-skill] [-dry-run] [-list] [-update] [-print]
                                   init if needed, then register the MCP server with
                                   every client detected (Claude Code, opencode, Codex,
                                   VS Code, Cursor, Zed, Kiro, Gemini, Junie, ...);

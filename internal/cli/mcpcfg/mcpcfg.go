@@ -62,6 +62,11 @@ type Client struct {
 	// on this machine; setup registers detected project clients by default.
 	detect func(root string) bool
 	note   string
+	// skillsDir is the repository-relative directory the client reads Agent
+	// Skills from (each skill is <skillsDir>/<name>/SKILL.md), or empty when
+	// it reads none there. Checked against each vendor's documentation;
+	// .agents/skills is the shared location most clients read.
+	skillsDir string
 }
 
 // Name returns the client's short name.
@@ -75,6 +80,10 @@ func (c Client) Scope() Scope { return c.scope }
 
 // Note returns the client's note, used for manual clients and post-register notes.
 func (c Client) Note() string { return c.note }
+
+// SkillsDir returns the repository-relative directory the client reads skills
+// from, or "" when githints installs no skill for it.
+func (c Client) SkillsDir() string { return c.skillsDir }
 
 // Detect reports whether the client looks in use for the given repository.
 func (c Client) Detect(root string) bool { return c.detect != nil && c.detect(root) }
@@ -126,8 +135,9 @@ func homePath(rel ...string) (string, error) {
 var clientList = []Client{
 	{
 		name: "claude", title: "Claude Code", aliases: []string{"claude-code", "warp"},
-		paths:   projectFile(".mcp.json"),
-		keyPath: []string{"mcpServers"},
+		skillsDir: filepath.Join(".claude", "skills"),
+		paths:     projectFile(".mcp.json"),
+		keyPath:   []string{"mcpServers"},
 		// Claude Code passes CLAUDE_PROJECT_DIR, which serve honors.
 		entry: func(c EntryCtx) any {
 			return map[string]any{"type": "stdio", "command": c.Command, "args": serveArgs("")}
@@ -150,8 +160,9 @@ var clientList = []Client{
 	},
 	{
 		name: "opencode", title: "opencode",
-		paths:   projectFile("opencode.json"),
-		keyPath: []string{"mcp"},
+		skillsDir: filepath.Join(".agents", "skills"),
+		paths:     projectFile("opencode.json"),
+		keyPath:   []string{"mcp"},
 		entry: func(c EntryCtx) any {
 			return map[string]any{"type": "local", "command": append([]string{c.Command}, serveArgs("")...), "enabled": true}
 		},
@@ -161,8 +172,9 @@ var clientList = []Client{
 	},
 	{
 		name: "codex", title: "Codex CLI",
-		paths: projectFile(".codex", "config.toml"),
-		toml:  true,
+		skillsDir: filepath.Join(".agents", "skills"),
+		paths:     projectFile(".codex", "config.toml"),
+		toml:      true,
 		// No documented default working directory, so the root is pinned.
 		entry:  func(c EntryCtx) any { return map[string]any{"command": c.Command, "args": serveArgs(c.Root)} },
 		detect: func(root string) bool { return onPath("codex") || exists(filepath.Join(root, ".codex")) },
@@ -170,8 +182,9 @@ var clientList = []Client{
 	},
 	{
 		name: "vscode", title: "VS Code (Copilot agent mode)", aliases: []string{"code", "copilot"},
-		paths:   projectFile(".vscode", "mcp.json"),
-		keyPath: []string{"servers"},
+		skillsDir: filepath.Join(".github", "skills"),
+		paths:     projectFile(".vscode", "mcp.json"),
+		keyPath:   []string{"servers"},
 		entry: func(c EntryCtx) any {
 			return map[string]any{"type": "stdio", "command": c.Command, "args": serveArgs("")}
 		},
@@ -179,8 +192,9 @@ var clientList = []Client{
 	},
 	{
 		name: "cursor", title: "Cursor",
-		paths:   projectFile(".cursor", "mcp.json"),
-		keyPath: []string{"mcpServers"},
+		skillsDir: filepath.Join(".agents", "skills"),
+		paths:     projectFile(".cursor", "mcp.json"),
+		keyPath:   []string{"mcpServers"},
 		// Working directory undocumented; Cursor expands ${workspaceFolder},
 		// which keeps the file portable.
 		entry: func(c EntryCtx) any {
@@ -190,8 +204,9 @@ var clientList = []Client{
 	},
 	{
 		name: "zed", title: "Zed",
-		paths:   projectFile(".zed", "settings.json"),
-		keyPath: []string{"context_servers"},
+		skillsDir: filepath.Join(".agents", "skills"),
+		paths:     projectFile(".zed", "settings.json"),
+		keyPath:   []string{"context_servers"},
 		entry: func(c EntryCtx) any {
 			return map[string]any{"command": c.Command, "args": serveArgs(""), "env": map[string]any{}}
 		},
@@ -199,8 +214,9 @@ var clientList = []Client{
 	},
 	{
 		name: "kiro", title: "Kiro",
-		paths:   projectFile(".kiro", "settings", "mcp.json"),
-		keyPath: []string{"mcpServers"},
+		skillsDir: filepath.Join(".kiro", "skills"),
+		paths:     projectFile(".kiro", "settings", "mcp.json"),
+		keyPath:   []string{"mcpServers"},
 		entry: func(c EntryCtx) any {
 			return map[string]any{"command": c.Command, "args": serveArgs(c.Root), "disabled": false}
 		},
@@ -209,26 +225,29 @@ var clientList = []Client{
 	},
 	{
 		name: "gemini", title: "Gemini CLI",
-		paths:   projectFile(".gemini", "settings.json"),
-		keyPath: []string{"mcpServers"},
-		entry:   func(c EntryCtx) any { return map[string]any{"command": c.Command, "args": serveArgs("")} },
-		detect:  func(root string) bool { return onPath("gemini") || exists(filepath.Join(root, ".gemini")) },
+		skillsDir: filepath.Join(".agents", "skills"),
+		paths:     projectFile(".gemini", "settings.json"),
+		keyPath:   []string{"mcpServers"},
+		entry:     func(c EntryCtx) any { return map[string]any{"command": c.Command, "args": serveArgs("")} },
+		detect:    func(root string) bool { return onPath("gemini") || exists(filepath.Join(root, ".gemini")) },
 	},
 	{
 		name: "junie", title: "JetBrains Junie",
-		paths:   projectFile(".junie", "mcp", "mcp.json"),
-		keyPath: []string{"mcpServers"},
-		entry:   func(c EntryCtx) any { return map[string]any{"command": c.Command, "args": serveArgs(c.Root)} },
-		detect:  func(root string) bool { return onPath("junie") || exists(filepath.Join(root, ".junie")) },
-		note:    "The file pins this checkout's absolute path.",
+		skillsDir: filepath.Join(".junie", "skills"),
+		paths:     projectFile(".junie", "mcp", "mcp.json"),
+		keyPath:   []string{"mcpServers"},
+		entry:     func(c EntryCtx) any { return map[string]any{"command": c.Command, "args": serveArgs(c.Root)} },
+		detect:    func(root string) bool { return onPath("junie") || exists(filepath.Join(root, ".junie")) },
+		note:      "The file pins this checkout's absolute path.",
 	},
 	{
 		name: "continue", title: "Continue",
-		paths:   projectFile(".continue", "mcpServers", "githints.json"),
-		keyPath: []string{"mcpServers"},
-		entry:   func(c EntryCtx) any { return map[string]any{"command": c.Command, "args": serveArgs(c.Root)} },
-		detect:  func(root string) bool { return exists(filepath.Join(root, ".continue")) },
-		note:    "The file pins this checkout's absolute path.",
+		skillsDir: filepath.Join(".claude", "skills"),
+		paths:     projectFile(".continue", "mcpServers", "githints.json"),
+		keyPath:   []string{"mcpServers"},
+		entry:     func(c EntryCtx) any { return map[string]any{"command": c.Command, "args": serveArgs(c.Root)} },
+		detect:    func(root string) bool { return exists(filepath.Join(root, ".continue")) },
+		note:      "The file pins this checkout's absolute path.",
 	},
 	{
 		name: "amazonq", title: "Amazon Q Developer CLI (legacy; Kiro CLI replaces it)", aliases: []string{"q"},
