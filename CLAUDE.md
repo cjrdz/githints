@@ -80,10 +80,17 @@ every one; if you find yourself deleting or weakening one of those tests, stop.
   annotations did exactly that for the append-only writes, and a test that only
   built the server missed it. `TestToolAnnotations` checks every tool, and only
   `record_note` is destructive.
-- **The instructions and the `AGENTS.md` block name every tool.** Some clients
-  show only one of them (`TestInstructionsAndAgentsBlockNameTheSameTools`); a
-  new tool goes into both, `managed.agentsBlock` and the `instructions`
-  constant.
+- **The instructions, the `AGENTS.md` block and the skill name every tool.**
+  Some clients show only one of them
+  (`TestInstructionsAndAgentsBlockNameTheSameTools`); a new tool goes into all
+  three: `managed.agentsBlock`, the `instructions` constant and
+  `skills/githints/SKILL.md`. The skill follows the Agent Skills spec (name
+  equals its directory, description at most 1024 bytes; VS Code drops one that
+  breaks it silently), stays plain ASCII and never mentions `githints update`
+  or a URL (`skills/skills_test.go`). It is written only with `setup -skill`,
+  through an `os.Root` that refuses links, and `setup`, `upgrade` and `doctor`
+  judge an installed copy with the same `mcpcfg.SkillCopies`; a `SKILL.md`
+  whose front matter does not name the githints skill is never rewritten.
 - **A client-derived `agent_id` is cut, never refused, and set before signing.**
   The recorder rejects an `agent_id` over 128 bytes before it strips control
   characters, so an unshortened client name would make every write from that

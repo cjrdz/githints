@@ -93,6 +93,7 @@ func runChecks() []Result {
 
 	out = append(out, CheckHooks(root)...)
 	out = append(out, checkBlocks(root)...)
+	out = append(out, checkSkills(root)...)
 
 	cfg, cfgErr := config.Load(root)
 	if cfgErr != nil {
@@ -232,6 +233,27 @@ func checkBlocks(root string) []Result {
 	}
 	if len(out) == 0 {
 		out = append(out, Result{LevelOK, "blocks", "managed blocks are current", ""})
+	}
+	return out
+}
+
+// checkSkills compares every installed copy of the githints skill with the
+// one this binary embeds, as checkBlocks does for the managed blocks. A skill
+// is opt-in (`setup -skill`), so a missing copy is not reported, and a file
+// githints did not write is not its business.
+func checkSkills(root string) []Result {
+	copies, err := mcpcfg.InstalledSkills(root)
+	if err != nil {
+		return []Result{{LevelWarn, "skill", err.Error(), ""}}
+	}
+	var out []Result
+	for _, c := range copies {
+		if c.State == managed.SkillStale {
+			out = append(out, Result{LevelWarn, "skill", filepath.ToSlash(c.Rel) + " differs from the skill this githints carries", "githints upgrade"})
+		}
+	}
+	if len(out) == 0 && len(copies) > 0 {
+		out = append(out, Result{LevelOK, "skill", "installed copies are current", ""})
 	}
 	return out
 }

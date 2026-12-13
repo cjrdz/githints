@@ -12,6 +12,7 @@ import (
 	"github.com/cjrdz/githints/internal/cli/initialize"
 	"github.com/cjrdz/githints/internal/cli/mcpcfg"
 	"github.com/cjrdz/githints/internal/gitutil"
+	"github.com/cjrdz/githints/internal/managed"
 )
 
 func exists(path string) bool {
@@ -31,6 +32,7 @@ func Setup(args []string) error {
 	update := fset.Bool("update", false, "replace githints' existing entries (e.g. after putting githints on PATH); other servers are never touched")
 	list := fset.Bool("list", false, "list the supported clients and whether each is detected, then exit")
 	printOnly := fset.Bool("print", false, "print the entry for the one client named in -clients, write nothing")
+	skill := fset.Bool("skill", false, "also install the githints agent skill (SKILL.md) where the selected clients read skills")
 	if err := fset.Parse(args); err != nil {
 		return err
 	}
@@ -118,6 +120,12 @@ func Setup(args []string) error {
 		c, _ := mcpcfg.LookupClient(n)
 		fmt.Printf("\n%s needs a manual step:\n%s\n", c.Title(), mcpcfg.ManualText(c, root))
 	}
+	if *skill {
+		if err := installSkill(root, selected, *dryRun); err != nil {
+			fmt.Printf("  skill FAILED: %v\n", err)
+			failed = append(failed, "the skill")
+		}
+	}
 	if _, portable := mcpcfg.GithintsCommand(false); !portable {
 		notes["githints is not on PATH, so these configs name this binary by its absolute path and work on this machine only. Put githints on PATH, then `githints setup -update` before committing them."] = true
 	}
@@ -137,6 +145,49 @@ func Setup(args []string) error {
 	}
 	if len(failed) > 0 {
 		return fmt.Errorf("could not register %s", strings.Join(failed, ", "))
+	}
+	return nil
+}
+
+// installSkill writes the githints skill into each skills directory the
+// selected clients read, once per directory. A copy from another githints
+// version is replaced; a file githints did not write is left alone.
+func installSkill(root string, selected []mcpcfg.Client, dryRun bool) error {
+	copies, err := mcpcfg.SkillCopies(root, selected)
+	if err != nil {
+		return err
+	}
+	fmt.Println("\nAgent skill:")
+	var none []string
+	for _, c := range selected {
+		if c.SkillsDir() == "" {
+			none = append(none, c.Title())
+		}
+	}
+	for _, c := range copies {
+		path := filepath.ToSlash(c.Rel)
+		who := " (" + strings.Join(c.Clients, ", ") + ")"
+		switch c.State {
+		case managed.SkillCurrent:
+			fmt.Printf("  %s is current%s\n", path, who)
+			continue
+		case managed.SkillForeign:
+			fmt.Printf("  %s exists and is not githints' skill; left alone%s\n", path, who)
+			continue
+		}
+		verb := map[bool]string{false: "wrote", true: "would write"}[dryRun]
+		if c.State == managed.SkillStale {
+			verb = map[bool]string{false: "updated", true: "would update"}[dryRun]
+		}
+		if !dryRun {
+			if err := managed.WriteSkill(root, c.Rel); err != nil {
+				return fmt.Errorf("%s: %w", path, err)
+			}
+		}
+		fmt.Printf("  %s %s%s\n", verb, path, who)
+	}
+	if len(none) > 0 {
+		fmt.Printf("  no skill location for %s; the MCP server's instructions and AGENTS.md cover them\n", strings.Join(none, ", "))
 	}
 	return nil
 }

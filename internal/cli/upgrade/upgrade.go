@@ -11,6 +11,7 @@ import (
 	"github.com/cjrdz/githints/internal/cli/core"
 	"github.com/cjrdz/githints/internal/cli/doctor"
 	"github.com/cjrdz/githints/internal/cli/indexcmd"
+	"github.com/cjrdz/githints/internal/cli/mcpcfg"
 	"github.com/cjrdz/githints/internal/config"
 	"github.com/cjrdz/githints/internal/gitutil"
 	"github.com/cjrdz/githints/internal/managed"
@@ -109,6 +110,30 @@ func Run(args []string, version string) error {
 			}
 		}
 		changed = append(changed, verb("refreshed", "would refresh")+" the githints block in "+name)
+	}
+
+	// Only copies githints wrote (front matter naming the githints skill) are
+	// refreshed; doctor judges them the same way.
+	skills, err := mcpcfg.InstalledSkills(root)
+	if err != nil {
+		return err
+	}
+	for _, c := range skills {
+		path := filepath.ToSlash(c.Rel)
+		switch c.State {
+		case managed.SkillCurrent:
+			current = append(current, path)
+			continue
+		case managed.SkillForeign:
+			skipped = append(skipped, path+" is not githints' skill; left alone")
+			continue
+		}
+		if !*dryRun {
+			if err := managed.WriteSkill(root, c.Rel); err != nil {
+				return fmt.Errorf("update %s: %w", path, err)
+			}
+		}
+		changed = append(changed, verb("refreshed", "would refresh")+" the githints skill in "+path)
 	}
 
 	if cfg, err := config.Load(root); err != nil {
