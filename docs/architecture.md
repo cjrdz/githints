@@ -610,6 +610,18 @@ comments is never rewritten; Codex's TOML is only appended to; global configs ge
 a per-repository entry name and a one-time backup, and are written only when the
 client is named.
 
+With `-skill`, setup also writes the agent skill: `skills/githints/SKILL.md`,
+embedded by the `skills` package (it lives at the repository root because
+`go:embed` cannot reach outside a package directory). Each client row names
+the directory that client reads skills from; clients sharing one
+(`.agents/skills`) get one copy. `managed.WriteSkill` writes through an
+`os.Root` on the repository and refuses links, `managed.SkillStateAt` decides
+whether a file there is githints' (its front matter names the githints skill)
+and whether it is current, and `mcpcfg.SkillCopies` applies that to every
+directory for setup, `upgrade` and `doctor` alike. The skill is the third copy
+of the agent guidance, after the server's `instructions` and the `AGENTS.md`
+block; one test requires all three to name every tool.
+
 ### Update and upgrade
 
 `githints update` (`internal/cli/updatecmd` over `internal/update`) is the only
@@ -629,7 +641,8 @@ by rename.
 `githints upgrade` (`internal/cli/upgrade`) is offline and reuses init's pieces
 rather than calling init: `managed.Hooks` and `managed.HookScriptFor` for the
 hooks, `managed.Blocks` (which renders each block exactly as `EnsureBlock`
-would) for the managed text, and `doctor.IndexRebuildReason` for the index.
+would) for the managed text, `mcpcfg.InstalledSkills` for installed skill
+copies, and `doctor.IndexRebuildReason` for the index.
 `doctor` uses the same comparisons for its warnings, so the two cannot disagree
 about what is stale.
 

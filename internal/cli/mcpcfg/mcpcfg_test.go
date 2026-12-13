@@ -144,10 +144,11 @@ func TestProjectConfigFilesDeduplicatesSharedFiles(t *testing.T) {
 // Where each client reads Agent Skills in a project, from its documentation
 // (checked 2026-12). Claude Code reads only .claude/skills; most others read
 // the shared .agents/skills. Continue's location comes from its source, as it
-// publishes no page for it. A client missing here gets no skill.
+// publishes no page for it; Pi's from pi-mono's docs/skills.md. A client missing here gets no skill.
 func TestClientSkillDirs(t *testing.T) {
 	want := map[string]string{
 		"claude":   ".claude/skills",
+		"pi":       ".agents/skills",
 		"opencode": ".agents/skills",
 		"codex":    ".agents/skills",
 		"vscode":   ".github/skills",

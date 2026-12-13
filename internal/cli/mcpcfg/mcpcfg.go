@@ -147,8 +147,9 @@ var clientList = []Client{
 	},
 	{
 		name: "pi", title: "Pi coding agent (pi-mcp-adapter)", aliases: []string{"pi-mcp-adapter"},
-		paths:   projectFile(".mcp.json"),
-		keyPath: []string{"mcpServers"},
+		skillsDir: filepath.Join(".agents", "skills"),
+		paths:     projectFile(".mcp.json"),
+		keyPath:   []string{"mcpServers"},
 		// pi-mcp-adapter reads the shared .mcp.json format, same as Claude
 		// Code: stdio entries with command and args. The adapter starts the
 		// server from the project directory, so no root is pinned.

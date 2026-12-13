@@ -286,6 +286,26 @@ Signatures are made in minisign's legacy Ed25519 mode (`-S -l`), which the
 updater checks with Go's standard library; the default prehashed mode needs
 BLAKE2b and is refused. `scripts/sign-release.sh` does this for you.
 
+What `scripts/sign-release.sh` needs on the signing machine:
+
+- `gh` 2.49 or later, signed in (older ones, such as Ubuntu's 2.46 package,
+  have no `gh attestation`), plus `minisign`, `git`, `tar` and `unzip`.
+- GoReleaser at exactly the version `release.yml` pins (`go install
+  github.com/goreleaser/goreleaser/v2@v2.18.2`); the script refuses another.
+- Any Go: the rebuild runs with `GOTOOLCHAIN` set to the version the tag's
+  `go.mod` names, as the workflow's `setup-go` does, so Go downloads that
+  toolchain if needed.
+
+The rebuild runs in a fresh clone at the tag, not a `git worktree`: Go stamps
+no VCS information (module version, `vcs.revision`) in a worktree, so such a
+build differs from the release. Rehearse before a real release, or check one
+someone else published, with `-check`, which runs the download, provenance
+and rebuild steps and signs nothing:
+
+```sh
+scripts/sign-release.sh -check v0.6.0
+```
+
 **Rotating the key.** Add the new public key to `releaseKeys`, keep the old one,
 and release that build signed with the old key. From the next release on, sign
 with the new key and point both install scripts at it; remove the old key from
