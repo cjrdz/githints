@@ -1,0 +1,1 @@
+ids.ParseID panics on malformed input. Make it return an error instead, and update every caller to handle it.

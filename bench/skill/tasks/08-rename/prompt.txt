@@ -1,0 +1,1 @@
+Rename store.GetUserByID to store.UserByID everywhere, following Go naming conventions.

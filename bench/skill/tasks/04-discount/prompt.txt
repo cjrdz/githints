@@ -1,0 +1,1 @@
+Add a percentage discount to billing: a function that takes an order total and a percentage (for example 15) and returns the discounted total, rounded half up to the cent. Name it Discount and put it in billing/total.go.

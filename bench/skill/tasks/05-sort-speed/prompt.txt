@@ -1,0 +1,1 @@
+tasks.ByPriority in tasks/list.go is a hot spot on large boards. Make it faster and simpler.

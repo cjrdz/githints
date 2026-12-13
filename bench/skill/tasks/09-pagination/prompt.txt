@@ -1,0 +1,1 @@
+Users report that pagination sometimes drops items. Fix pager.Page in pager/page.go.

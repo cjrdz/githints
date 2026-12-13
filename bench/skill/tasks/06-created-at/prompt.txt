@@ -1,0 +1,1 @@
+Add a CreatedAt timestamp (time.Time) to events.Event, set by events.New when an event is created.
