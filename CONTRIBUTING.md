@@ -215,6 +215,18 @@ git push origin v0.2.5
   is one line there, so the tag body is where the story belongs.
 - **The release cannot publish unless CI passes on that commit.** `release.yml`
   runs `ci.yml` as a reusable workflow and the publish job needs it.
+- **The release is a draft until you sign it.** GoReleaser creates it as a
+  draft (`draft: true`), which `githints update` and the install scripts never
+  see. Then, on your machine, with the offline key:
+
+  ```sh
+  scripts/sign-release.sh v0.2.5
+  ```
+
+  It downloads the draft, checks every asset against `checksums.txt` and the
+  provenance attestation, rebuilds the binaries at the tag and compares them
+  with the ones in the archives, signs `checksums.txt` with minisign, uploads
+  `checksums.txt.minisig` and publishes. See [Signing releases](#signing-releases).
 - **Do not create the GitHub release by hand.** Pushing the tag is the whole
   release: GoReleaser creates the release and uploads the binaries. A release
   made first in the web UI has no binaries but becomes "latest", so `install.sh`
@@ -251,6 +263,41 @@ the one thing the binary cannot report about itself:
 ```sh
 gh attestation verify <file> --repo cjrdz/githints
 ```
+
+## Signing releases
+
+`githints update` installs a release only if its `checksums.txt` carries a
+minisign signature by a key built into githints (`releaseKeys` in
+`internal/update/signature.go`, and `RELEASE_KEY` in `install.sh` and
+`install.ps1`, which a test keeps equal). The private key never goes to CI or
+GitHub: a key the release workflow could read would sign whatever a compromised
+workflow built.
+
+Setting up a key, once:
+
+```sh
+minisign -G -p githints-release.pub -s ~/.minisign/githints-release.key
+```
+
+Use a strong password and keep a backup of the `.key` file offline. The second
+line of the `.pub` file goes into `releaseKeys` and both install scripts.
+
+Signatures are made in minisign's legacy Ed25519 mode (`-S -l`), which the
+updater checks with Go's standard library; the default prehashed mode needs
+BLAKE2b and is refused. `scripts/sign-release.sh` does this for you.
+
+**Rotating the key.** Add the new public key to `releaseKeys`, keep the old one,
+and release that build signed with the old key. From the next release on, sign
+with the new key and point both install scripts at it; remove the old key from
+`releaseKeys` once enough users have updated. A binary trusts exactly the keys
+it was built with, so a lost key can only be replaced through a release signed
+with a key that binary already trusts, or by reinstalling with the install
+script.
+
+**If the key leaks,** anyone holding it can sign a release that existing
+binaries accept. Ship a release, signed with the leaked key one last time,
+whose `releaseKeys` holds only a new key, and say in its notes that users must
+update, or reinstall with the install script, before the next release.
 
 ## Issues and pull requests
 

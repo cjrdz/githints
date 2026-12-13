@@ -26,7 +26,7 @@ the mechanisms.
 | An agent that does not record why | **Nudged, not enforced** | Thin-record hints, the unrecorded-edit reminder, fallback rows from the commit hook | [usage: daily workflow](usage.md#daily-workflow) |
 | One agent writing instructions for the next into a summary or note | **Mitigated, not solved** | Recorded text is labelled as data and flattened; notes are unsigned and say so | [SECURITY.md: prompt injection](../SECURITY.md#threat-model) |
 | A credential an agent pastes into a record, note or diff | **Backstop only** | Known key shapes are refused or redacted; generic passwords are not recognized | [SECURITY.md: secret scanning](../SECURITY.md#threat-model) |
-| The network | **Not reachable** except `githints update` | Only `internal/update` imports `net/http` (enforced by a test); it talks https to GitHub only and installs nothing that fails the release checksum | [usage: upgrading](usage.md#upgrading) |
+| The network | **Not reachable** except `githints update` | Only `internal/update` imports `net/http` (enforced by a test); it talks https to GitHub only and installs nothing that fails the release checksum or the maintainer's signature over it | [usage: upgrading](usage.md#upgrading) |
 | A compromised release | **Partly** | Checksums catch corruption; build-provenance attestations (`gh attestation verify`) show which workflow built an asset; `update` does not check attestations itself | [CONTRIBUTING: cutting a release](../CONTRIBUTING.md#cutting-a-release) |
 
 ## Out of scope

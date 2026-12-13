@@ -154,6 +154,16 @@ func (c *Client) Install(ctx context.Context, o Options) (Result, error) {
 	if err != nil {
 		return res, fmt.Errorf("%w; refusing to install unverified", err)
 	}
+	// checksums.txt comes from the same place as the archive, so on its own it
+	// only catches a damaged download. The signature, made with a key that
+	// never leaves the maintainer's machine, is what ties both to the project.
+	sig, err := c.download(ctx, tag, sigName, maxSignatureBytes)
+	if err != nil {
+		return res, fmt.Errorf("%w; refusing to install an unsigned release (releases before v0.7.0 were not signed: use the install script for one)", err)
+	}
+	if err := verifySignature(sums, sig, c.keys); err != nil {
+		return res, fmt.Errorf("checksums.txt of %s: %w; refusing to install it", tag, err)
+	}
 	if err := verifySum(archive, sums, res.Archive); err != nil {
 		return res, err
 	}

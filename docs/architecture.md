@@ -617,8 +617,11 @@ network path. `internal/update` is the only package importing `net/http`, which
 `TestOnlyUpdateImportsNetHTTP` enforces. It mirrors `.goreleaser.yml` and the
 install scripts (`TestArchiveNameMatchesGoreleaser` reads all three): the
 latest tag from the `/releases/latest` redirect, the
-`githints_<version>_<os>_<arch>` archive and `checksums.txt`, https to GitHub
-hosts only with redirects re-checked, capped reads, and an archive entry taken
+`githints_<version>_<os>_<arch>` archive and `checksums.txt`, a minisign
+signature over `checksums.txt` checked with `crypto/ed25519` against the keys
+in `releaseKeys` (legacy Ed25519 mode only: the prehashed mode needs BLAKE2b,
+outside the standard library), https to GitHub hosts only with redirects
+re-checked, capped reads, and an archive entry taken
 only if it is a regular file named exactly `githints` at the top level. The new
 binary must run `version` and report the release before it replaces the old one
 by rename.

@@ -70,7 +70,18 @@ Versions are tagged from `main`; see [CONTRIBUTING.md](CONTRIBUTING.md#cutting-a
   keys (`ASIA...`), GitLab personal access tokens, npm tokens, Slack app-level
   tokens and OpenAI service-account and admin keys.
 
+- `githints update` installs a release only if its `checksums.txt` is signed
+  with the maintainer's offline minisign key, checked against public keys
+  built into githints. `checksums.txt` comes from the same place as the
+  archive, so before this a changed release could pass the checksum check. The
+  install scripts check the signature too when minisign is installed. Releases
+  are published as drafts until they are signed.
+
 ### Upgrade notes
+
+- `githints update` will not install a release from before v0.7.0: none of
+  them is signed. To go back to one, use the install script with
+  `GITHINTS_VERSION`.
 
 - `githints verify` reports a row that holds text which is not valid UTF-8,
   with the problem "signed text is not valid UTF-8". githints never wrote one

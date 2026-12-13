@@ -39,6 +39,7 @@ type Client struct {
 	base      string
 	hosts     map[string]bool
 	userAgent string
+	keys      []string // minisign public keys checksums.txt must be signed with
 }
 
 // NewClient returns a client for the real release host.
@@ -47,7 +48,7 @@ func NewClient(version string) *Client {
 }
 
 func newClient(hc *http.Client, base string, hosts map[string]bool, version string) *Client {
-	c := &Client{base: base, hosts: hosts, userAgent: "githints/" + version}
+	c := &Client{base: base, hosts: hosts, userAgent: "githints/" + version, keys: releaseKeys}
 	// A copy, so the redirect policy and timeout never leak into a client the
 	// caller shares.
 	cp := *hc
