@@ -42,6 +42,14 @@ Cursor, Zed, Kiro, Gemini CLI, JetBrains Junie and Continue. Run
 `githints setup -list` to see what it found, or `githints doctor` afterwards to
 check everything.
 
+To also give your agents the githints workflow as an
+[Agent Skill](docs/usage.md#the-agent-skill), which clients load when it
+applies:
+
+```sh
+githints setup -skill -clients=claude,codex
+```
+
 To update later:
 
 ```sh
@@ -113,6 +121,7 @@ client setup are in the [usage guide](docs/usage.md).
 
 ```sh
 githints setup                  # set up the repo and register MCP clients
+githints setup -skill            # also install the agent skill for the named clients
 githints doctor                 # check the whole setup; prints a fix for each problem
 githints update [-check]        # install the latest verified release (the only network command)
 githints upgrade [-dry-run]     # refresh this repo's hooks, managed blocks and index after an update
