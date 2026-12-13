@@ -1,0 +1,1 @@
+Add func Median(xs []float64) (float64, error) to the mathx package, with tests. It returns an error for empty input and must not modify xs.

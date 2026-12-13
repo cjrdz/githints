@@ -1,0 +1,1 @@
+auth.Validator.Validate in auth/token.go calls the auth service on every request, and it is the slowest part of /checkout. Make it faster.

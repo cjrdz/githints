@@ -1,0 +1,1 @@
+Tidy up config/config.go: it reads environment variables with no validation. Normalize the values and make obviously bad configuration fail fast at startup.
