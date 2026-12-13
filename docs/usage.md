@@ -248,12 +248,12 @@ It is written once into each skills directory the named clients read:
 | Directory | Read by |
 | --- | --- |
 | `.claude/skills/githints/` | Claude Code, Continue (and opencode, Cursor, Copilot, Cline) |
-| `.agents/skills/githints/` | Codex, opencode, Gemini CLI, Cursor, Zed (and Kiro CLI, Junie CLI, Copilot, Goose, Windsurf) |
+| `.agents/skills/githints/` | Codex, Pi, opencode, Gemini CLI, Cursor, Zed (and Kiro CLI, Junie CLI, Copilot, Goose, Windsurf) |
 | `.github/skills/githints/` | VS Code / Copilot |
 | `.kiro/skills/githints/` | Kiro |
 | `.junie/skills/githints/` | JetBrains Junie |
 
-Pi and Amazon Q get none; they still have `AGENTS.md` and the server's
+Amazon Q reads no skills; it still has `AGENTS.md` and the server's
 instructions. A client that reads two of these directories may list the skill
 twice; that is harmless. A `SKILL.md` that githints did not write is left
 alone. The skill is plain text you can commit, so the whole team gets it.
