@@ -8,6 +8,19 @@ Versions are tagged from `main`; see [CONTRIBUTING.md](CONTRIBUTING.md#cutting-a
 
 ## Unreleased
 
+## [0.7.0] - 2026-12-13
+
+Releases are now signed: `githints update` installs only a release whose
+`checksums.txt` carries the maintainer's offline minisign signature, and the
+install scripts check it when minisign is installed. The workflow githints
+asks of agents also ships as an [Agent Skill](docs/usage.md#the-agent-skill)
+(`githints setup -skill`). `doctor` shows how much recent work agents
+described, and `verify -require-recorded` can fail a push or a release on
+commits no agent described. A prompt-injection corpus, a credential corpus
+and a tamper fuzz test found and fixed gaps in output cleaning, key
+detection and the signature over text that is not valid UTF-8. Contributions
+now need a DCO sign-off, and the githints name has a trademark policy.
+
 ### Added
 
 - An [Agent Skill](docs/usage.md#the-agent-skill), `skills/githints/SKILL.md`,
@@ -86,6 +99,12 @@ Versions are tagged from `main`; see [CONTRIBUTING.md](CONTRIBUTING.md#cutting-a
 
 ### Upgrade notes
 
+- **From 0.6.0:** `githints update`, then `githints upgrade` in each tracked
+  repository, and restart your MCP clients so they run the new server. Nothing
+  in the store or the index changes format. To add the skill:
+  `githints setup -skill -clients=<your clients>`.
+- **Coming from 0.4.0 or older?** Reinstall once with the install script or
+  your package manager; see [Upgrading](docs/usage.md#upgrading).
 - `githints update` will not install a release from before v0.7.0: none of
   them is signed. To go back to one, use the install script with
   `GITHINTS_VERSION`.
@@ -97,6 +116,13 @@ Versions are tagged from `main`; see [CONTRIBUTING.md](CONTRIBUTING.md#cutting-a
   still correctly signed: the report says one of its bytes could be changed
   undetected. `githints salt rotate` refuses to re-sign the log while it is
   reported, unless run with `-force`.
+
+### Changed
+
+- mcp-go 1.8.0 (from 1.6.0) and modernc.org/sqlite 1.64.0 (from 1.62.0). The
+  tools, their arguments and annotations are unchanged.
+- Release builds are drafts until signed; see
+  [CONTRIBUTING.md](CONTRIBUTING.md#signing-releases).
 
 ### Fixed
 
