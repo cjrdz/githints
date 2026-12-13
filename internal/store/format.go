@@ -56,6 +56,9 @@ func FormatChanges(changes []Change, withReason bool) string {
 				fmt.Fprintf(&b, " — %s", textsafe.OneLine(o.Summary))
 			}
 			b.WriteString("\n")
+			if e := c.EarlierNote; e != nil {
+				fmt.Fprintf(&b, "    earlier: %s — %s\n", textsafe.OneLine(e.OutcomeState), textsafe.OneLine(e.Summary))
+			}
 		}
 	}
 	return b.String()
