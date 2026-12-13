@@ -2,6 +2,7 @@
 package doctor
 
 import (
+	"encoding/json"
 	"errors"
 	"fmt"
 	"os"
@@ -20,6 +21,7 @@ import (
 	"github.com/cjrdz/githints/internal/integrity"
 	"github.com/cjrdz/githints/internal/managed"
 	"github.com/cjrdz/githints/internal/risk"
+	"github.com/cjrdz/githints/internal/safefs"
 	"github.com/cjrdz/githints/internal/store"
 	"github.com/cjrdz/githints/internal/textsafe"
 )
@@ -409,21 +411,40 @@ func rebuildReason(db *index.Store, root string, languages []string) string {
 }
 
 // checkMCP looks for githints in the project-level config of every client
-// setup knows, then checks the command each one runs. Global configs are not
-// checked; that is a warning, not a failure, since the CLI works without any.
+// setup knows, and for the githints Claude Code plugin enabled in the
+// project's Claude settings, then checks the command each one runs. Global
+// configs are not checked; that is a warning, not a failure, since the CLI
+// works without any.
 func checkMCP(root string) []Result {
 	var found []string
+	claudeConfig := false
 	for _, p := range mcpcfg.ProjectConfigFiles(root) {
 		data, err := os.ReadFile(p)
 		if err == nil && strings.Contains(string(data), "githints") {
 			found = append(found, mcpcfg.DisplayPath(root, p))
+			claudeConfig = claudeConfig || filepath.Base(p) == ".mcp.json"
 		}
+	}
+	plugin := pluginSettings(root)
+	if plugin != "" {
+		found = append(found, "the Claude Code plugin ("+plugin+")")
 	}
 	if len(found) == 0 {
 		return []Result{{LevelWarn, "mcp", "no project MCP config registers githints (global configs are not checked)",
 			"githints setup"}}
 	}
 	out := []Result{{LevelOK, "mcp", "registered in " + strings.Join(found, ", "), ""}}
+	if plugin != "" {
+		if claudeConfig {
+			out = append(out, Result{LevelWarn, "mcp",
+				"Claude Code starts githints twice: from .mcp.json and from the plugin",
+				"remove the githints entry from .mcp.json (Pi reads it too; keep it if you use Pi), or disable the plugin"})
+		}
+		if _, err := exec.LookPath("githints"); err != nil {
+			out = append(out, Result{LevelWarn, "mcp", "the Claude Code plugin runs githints from PATH, and there is none on PATH",
+				"install githints on PATH, then restart Claude Code"})
+		}
+	}
 	running, _ := managed.RunningBinary() // unknown: only "gone" is checked
 	for _, c := range mcpcfg.ProjectCommands(root) {
 		if r, bad := checkMCPCommand(root, c, running); bad {
@@ -431,6 +452,35 @@ func checkMCP(root string) []Result {
 		}
 	}
 	return out
+}
+
+// maxSettingsBytes caps a Claude settings file read by doctor.
+const maxSettingsBytes = 1 << 20
+
+// pluginSettings names the project Claude settings file that enables the
+// githints plugin (enabledPlugins "githints@<marketplace>": true), or "".
+// Only the project's own files count: the plugin's server runs only where it
+// is enabled, and doctor does not read global configs. A file that is
+// missing, a link, too large or not JSON enables nothing.
+func pluginSettings(root string) string {
+	for _, rel := range []string{".claude/settings.json", ".claude/settings.local.json"} {
+		data, err := safefs.ReadRepoFile(root, filepath.FromSlash(rel), maxSettingsBytes)
+		if err != nil {
+			continue
+		}
+		var s struct {
+			EnabledPlugins map[string]any `json:"enabledPlugins"`
+		}
+		if json.Unmarshal(data, &s) != nil {
+			continue
+		}
+		for id, on := range s.EnabledPlugins {
+			if name, _, ok := strings.Cut(id, "@"); ok && name == "githints" && on == true {
+				return rel
+			}
+		}
+	}
+	return ""
 }
 
 // checkMCPCommand says when a config's command cannot start this githints:

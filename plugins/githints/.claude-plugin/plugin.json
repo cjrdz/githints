@@ -1,0 +1,12 @@
+{
+  "name": "githints",
+  "description": "Record what changed in a repository and why, per file, and read that history back before editing. Bundles the githints skill and its local MCP server; needs the githints binary on PATH and `githints init` in the repository.",
+  "author": {
+    "name": "cjrdz",
+    "url": "https://github.com/cjrdz"
+  },
+  "homepage": "https://github.com/cjrdz/githints",
+  "repository": "https://github.com/cjrdz/githints",
+  "license": "Apache-2.0",
+  "keywords": ["mcp", "git", "changelog", "agents", "code-index"]
+}

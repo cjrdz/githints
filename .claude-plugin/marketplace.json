@@ -1,0 +1,19 @@
+{
+  "name": "githints",
+  "owner": {
+    "name": "cjrdz",
+    "url": "https://github.com/cjrdz"
+  },
+  "metadata": {
+    "description": "githints for coding agents: the workflow skill and the local MCP server"
+  },
+  "plugins": [
+    {
+      "name": "githints",
+      "source": "./plugins/githints",
+      "description": "Record what changed in a repository and why, per file, and read that history back before editing. Needs the githints binary on PATH.",
+      "category": "development",
+      "license": "Apache-2.0"
+    }
+  ]
+}
