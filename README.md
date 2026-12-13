@@ -34,7 +34,11 @@ every client it detects: Claude Code, Pi, opencode, Codex, VS Code (Copilot),
 Cursor, Zed, Kiro, Gemini CLI, JetBrains Junie and Continue. From then on an
 agent starts each session with `get_session_context` and records each change it
 makes. `githints setup -skill -clients=claude,codex` also installs the workflow
-as an [Agent Skill](docs/usage.md#the-agent-skill).
+as an [Agent Skill](docs/usage.md#the-agent-skill). Claude Code users can
+instead install both the skill and the server as a
+[plugin](docs/usage.md#the-claude-code-plugin):
+`claude plugin marketplace add cjrdz/githints`, then
+`claude plugin install githints@githints --scope project`.
 
 Releases are signed: the install script checks the signature when
 [minisign](https://jedisct1.github.io/minisign/) is installed, and
