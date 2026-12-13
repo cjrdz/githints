@@ -536,6 +536,18 @@ revert left alone are not marked. The marker is stored under the reverting
 commit, so that commit's Merkle anchor covers it, and running the hook twice
 records it once.
 
+A detected revert does not hide what an agent already said. If an agent recorded
+why the change failed and the revert is detected afterwards, the brief,
+`githints log`, `query_changes` and the export show the agent's note after the
+revert:
+
+```text
+    outcome: reverted (auto-detected) — Reverted by commit 800b60c3.
+    earlier: failed — A revoked token stayed valid for up to five minutes on the other replicas.
+```
+
+The per-file hints and `CHANGES.md` keep showing only the newest outcome.
+
 A revert of a rename is detected: for this check the old and the new path both
 count as touched, because git's default rename detection shows only the old one
 while the change being undone was recorded under the new.

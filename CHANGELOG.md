@@ -8,6 +8,14 @@ Versions are tagged from `main`; see [CONTRIBUTING.md](CONTRIBUTING.md#cutting-a
 
 ## Unreleased
 
+### Fixed
+
+- A revert the commit hook detects no longer hides why the change failed. When
+  an agent recorded a `failed` (or any) outcome with a note and then reverted
+  the change, the brief, `githints log`, `query_changes` and the export showed
+  only "Reverted by commit ...". They now show the agent's note after it, as
+  "earlier". Nothing stored changes, so `githints verify` is unaffected.
+
 ## [0.7.0] - 2026-12-13
 
 Releases are now signed: `githints update` installs only a release whose

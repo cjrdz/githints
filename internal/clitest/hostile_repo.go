@@ -62,6 +62,17 @@ func PlantHostile(t *testing.T, dir string) string {
 		}); err != nil {
 			t.Fatal(err)
 		}
+		// Every third one is then reverted, as the hook records it: the
+		// hostile note comes back as the earlier note behind that revert.
+		if i%3 == 0 {
+			at++
+			if _, err := st.Insert(store.Change{
+				FilePath: HostileName(i), Source: "fallback", Summary: "Reverted by commit 0123abcd.", RecordedAt: at,
+				Kind: store.KindOutcome, TargetID: id, TargetDiffHash: fmt.Sprintf("dh%d", i), OutcomeState: store.OutcomeReverted,
+			}); err != nil {
+				t.Fatal(err)
+			}
+		}
 	}
 
 	db, err := index.Open(lang.IndexDBPath(dir))
