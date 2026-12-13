@@ -10,6 +10,13 @@ Versions are tagged from `main`; see [CONTRIBUTING.md](CONTRIBUTING.md#cutting-a
 
 ### Added
 
+- An [Agent Skill](docs/usage.md#the-agent-skill), `skills/githints/SKILL.md`,
+  carrying the workflow `AGENTS.md` describes. `githints setup -skill` installs
+  it where the named clients read skills (`.claude/skills`, `.agents/skills`,
+  `.github/skills`, `.kiro/skills`, `.junie/skills`); `upgrade` refreshes a
+  copy an older githints wrote and `doctor` reports a stale one. A file
+  githints did not write is never touched.
+
 - `githints doctor` has a `recording` line: over the last 20 recorded commits,
   how many changed files an agent described and how many only the hook noticed,
   with the describing agents counted by name (a client's version dropped). It

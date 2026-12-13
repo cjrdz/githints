@@ -8,11 +8,13 @@ import (
 	"testing"
 
 	"github.com/cjrdz/githints/internal/cli/core"
+	"github.com/cjrdz/githints/internal/cli/doctor"
 	"github.com/cjrdz/githints/internal/cli/initialize"
 	"github.com/cjrdz/githints/internal/clitest"
 	"github.com/cjrdz/githints/internal/index"
 	"github.com/cjrdz/githints/internal/index/lang"
 	"github.com/cjrdz/githints/internal/managed"
+	"github.com/cjrdz/githints/skills"
 )
 
 func read(t *testing.T, path string) string {
@@ -244,5 +246,50 @@ func TestUpgradeLeavesCommittedHooksAlone(t *testing.T) {
 	}
 	if !strings.Contains(out, "git runs them from .husky, inside the repository; left alone") {
 		t.Errorf("output does not say why the hooks were skipped:\n%s", out)
+	}
+}
+
+// upgrade refreshes a skill copy an older githints wrote, as it does a
+// managed block, and leaves a SKILL.md githints did not write alone; doctor
+// warns about the stale copy before and is quiet after.
+func TestUpgradeRefreshesTheSkill(t *testing.T) {
+	t.Setenv("GITHINTS_SALT_DIR", t.TempDir())
+	dir := clitest.ChdirTempRepo(t)
+	if err := initialize.Init(nil); err != nil {
+		t.Fatal(err)
+	}
+	stale := filepath.Join(dir, ".claude", "skills", "githints", "SKILL.md")
+	foreign := filepath.Join(dir, ".agents", "skills", "githints", "SKILL.md")
+	for _, p := range []string{stale, foreign} {
+		if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	const old = "---\nname: githints\ndescription: an older copy\n---\n\nold\n"
+	write(t, stale, old)
+	write(t, foreign, "my own skill\n")
+
+	if out, _ := clitest.CaptureStdout(t, doctor.Run); !strings.Contains(out, ".claude/skills/githints/SKILL.md differs") {
+		t.Errorf("doctor did not report the stale skill:\n%s", out)
+	}
+	out, err := clitest.CaptureStdout(t, func() error { return Run([]string{"-dry-run"}, "9.9.9") })
+	if err != nil {
+		t.Fatalf("dry run: %v\n%s", err, out)
+	}
+	if !strings.Contains(out, "would refresh the githints skill in .claude/skills/githints/SKILL.md") || read(t, stale) != old {
+		t.Errorf("dry run: wrong report or wrote the file:\n%s", out)
+	}
+	out, err = clitest.CaptureStdout(t, func() error { return Run(nil, "9.9.9") })
+	if err != nil {
+		t.Fatalf("upgrade: %v\n%s", err, out)
+	}
+	if read(t, stale) != string(skills.Githints) {
+		t.Error("stale skill not refreshed")
+	}
+	if read(t, foreign) != "my own skill\n" || !strings.Contains(out, ".agents/skills/githints/SKILL.md is not githints' skill; left alone") {
+		t.Errorf("foreign skill touched or not reported:\n%s", out)
+	}
+	if out, _ := clitest.CaptureStdout(t, doctor.Run); strings.Contains(out, "SKILL.md differs") {
+		t.Errorf("doctor still reports the skill after upgrade:\n%s", out)
 	}
 }

@@ -177,6 +177,7 @@ githints setup -dry-run                # show what would be written, write nothi
 githints setup -list                   # supported clients, and which are detected
 githints setup -update                 # refresh githints' own entries, e.g. after putting githints on PATH
 githints setup -print -clients=<client> # print one client's entry, write nothing
+githints setup -skill -clients=claude,codex # also install the githints agent skill
 ```
 
 | Client | File written | Notes |
@@ -229,6 +230,35 @@ What a client gets from the server, whichever one it is:
 - **A reminder about unrecorded edits.** A tool result can carry one extra line
   naming files changed this session without a record; see
   [Configuration](#configuration) to turn it off.
+
+### The agent skill
+
+githints also ships its guidance as an [Agent Skill](https://agentskills.io):
+`skills/githints/SKILL.md`, which a client loads when its description matches
+the task (a repository with `.githints/`, the start of a session, an edit, a
+commit). It names the same tools as `AGENTS.md` and the server's instructions,
+and a test keeps all three in step. Installing it is your choice:
+
+```sh
+githints setup -skill -clients=claude,codex
+```
+
+It is written once into each skills directory the named clients read:
+
+| Directory | Read by |
+| --- | --- |
+| `.claude/skills/githints/` | Claude Code, Continue (and opencode, Cursor, Copilot, Cline) |
+| `.agents/skills/githints/` | Codex, opencode, Gemini CLI, Cursor, Zed (and Kiro CLI, Junie CLI, Copilot, Goose, Windsurf) |
+| `.github/skills/githints/` | VS Code / Copilot |
+| `.kiro/skills/githints/` | Kiro |
+| `.junie/skills/githints/` | JetBrains Junie |
+
+Pi and Amazon Q get none; they still have `AGENTS.md` and the server's
+instructions. A client that reads two of these directories may list the skill
+twice; that is harmless. A `SKILL.md` that githints did not write is left
+alone. The skill is plain text you can commit, so the whole team gets it.
+`githints upgrade` refreshes a copy an older githints wrote, and `doctor` warns
+when one differs from what the running version carries.
 
 ### Writing an entry by hand
 

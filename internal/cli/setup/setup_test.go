@@ -1,6 +1,7 @@
 package setup
 
 import (
+	"bytes"
 	"fmt"
 	"os"
 	"os/exec"
@@ -12,6 +13,7 @@ import (
 	"github.com/cjrdz/githints/internal/cli/mcpcfg"
 	"github.com/cjrdz/githints/internal/clitest"
 	"github.com/cjrdz/githints/internal/gitutil"
+	"github.com/cjrdz/githints/skills"
 )
 
 // Each client's documented shape (checked against vendor docs, 2026-10).
@@ -228,5 +230,74 @@ func TestSetupUpdateReplacesOnlyOwnEntry(t *testing.T) {
 	servers := clitest.ReadJSON(t, path)["mcpServers"].(map[string]any)
 	if fmt.Sprint(servers["githints"].(map[string]any)["command"]) == "/old/githints" || servers["other"] == nil {
 		t.Fatalf("after -update: %v", servers)
+	}
+}
+
+// -skill writes the skill once per skills directory, not once per client, and
+// a rerun changes nothing; a file githints did not write is left alone.
+func TestSetupInstallsTheSkill(t *testing.T) {
+	t.Setenv("GITHINTS_SALT_DIR", t.TempDir())
+	dir := clitest.ChdirTempRepo(t)
+	foreign := filepath.Join(dir, ".github", "skills", "githints", "SKILL.md")
+	if err := os.MkdirAll(filepath.Dir(foreign), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(foreign, []byte("# ours\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	args := []string{"-skill", "-clients=claude,codex,gemini,vscode,amazonq"}
+	if out, err := clitest.CaptureStdout(t, func() error { return Setup(append([]string{"-dry-run"}, args...)) }); err != nil {
+		t.Fatalf("dry run: %v\n%s", err, out)
+	} else if !strings.Contains(out, "would write .claude/skills/githints/SKILL.md") {
+		t.Errorf("dry run did not say what it would write:\n%s", out)
+	}
+	if exists(filepath.Join(dir, ".claude", "skills")) {
+		t.Fatal("dry run wrote the skill")
+	}
+
+	out, err := clitest.CaptureStdout(t, func() error { return Setup(args) })
+	if err != nil {
+		t.Fatalf("setup: %v\n%s", err, out)
+	}
+	for _, want := range []string{
+		"wrote .claude/skills/githints/SKILL.md (claude)",
+		"wrote .agents/skills/githints/SKILL.md (codex, gemini)",
+		".github/skills/githints/SKILL.md exists and is not githints' skill; left alone",
+		"no skill location for Amazon Q",
+	} {
+		if !strings.Contains(out, want) {
+			t.Errorf("output lacks %q:\n%s", want, out)
+		}
+	}
+	for _, d := range []string{".claude", ".agents"} {
+		got, err := os.ReadFile(filepath.Join(dir, d, "skills", "githints", "SKILL.md"))
+		if err != nil || !bytes.Equal(got, skills.Githints) {
+			t.Errorf("%s skill: err %v, content differs: %v", d, err, !bytes.Equal(got, skills.Githints))
+		}
+	}
+	if got, _ := os.ReadFile(foreign); string(got) != "# ours\n" {
+		t.Errorf("foreign SKILL.md rewritten: %q", got)
+	}
+
+	out, err = clitest.CaptureStdout(t, func() error { return Setup(args) })
+	if err != nil {
+		t.Fatalf("second setup: %v\n%s", err, out)
+	}
+	if !strings.Contains(out, ".claude/skills/githints/SKILL.md is current") || strings.Contains(out, "wrote ") {
+		t.Errorf("second run was not a no-op:\n%s", out)
+	}
+}
+
+// Without -skill, setup writes no skill: installing one is the user's choice.
+func TestSetupWritesNoSkillUnlessAsked(t *testing.T) {
+	t.Setenv("GITHINTS_SALT_DIR", t.TempDir())
+	dir := clitest.ChdirTempRepo(t)
+	if _, err := clitest.CaptureStdout(t, func() error { return Setup([]string{"-clients=claude,codex"}) }); err != nil {
+		t.Fatal(err)
+	}
+	for _, d := range []string{".claude/skills", ".agents"} {
+		if exists(filepath.Join(dir, filepath.FromSlash(d))) {
+			t.Errorf("%s written without -skill", d)
+		}
 	}
 }

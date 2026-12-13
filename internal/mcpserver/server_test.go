@@ -16,6 +16,7 @@ import (
 	"github.com/cjrdz/githints/internal/index/lang"
 	"github.com/cjrdz/githints/internal/managed"
 	"github.com/cjrdz/githints/internal/store"
+	"github.com/cjrdz/githints/skills"
 )
 
 func TestHandleRecordBatch(t *testing.T) {
@@ -794,12 +795,16 @@ func TestRegisteredTools(t *testing.T) {
 // AGENTS.md, so every tool the server registers is named in both.
 func TestInstructionsAndAgentsBlockNameTheSameTools(t *testing.T) {
 	block := strings.Join(managed.AgentsBlock(), "\n")
+	skill := string(skills.Githints)
 	for name := range registeredTools(t) {
 		if !strings.Contains(instructions, name+"(") {
 			t.Errorf("instructions do not mention %s", name)
 		}
 		if !strings.Contains(block, name+"(") {
 			t.Errorf("the AGENTS.md block does not mention %s", name)
+		}
+		if !strings.Contains(skill, name+"(") {
+			t.Errorf("skills/githints/SKILL.md does not mention %s", name)
 		}
 	}
 }
