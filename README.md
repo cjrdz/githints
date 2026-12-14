@@ -4,6 +4,7 @@
 [![GitHub release](https://img.shields.io/github/v/release/cjrdz/githints?sort=semver)](https://github.com/cjrdz/githints/releases)
 [![License](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
 [![Go Report Card](https://goreportcard.com/badge/github.com/cjrdz/githints)](https://goreportcard.com/report/github.com/cjrdz/githints)
+[![githints MCP server on Glama](https://glama.ai/mcp/servers/cjrdz/githints/badges/score.svg)](https://glama.ai/mcp/servers/cjrdz/githints)
 
 Local change tracking for AI coding agents.
 
