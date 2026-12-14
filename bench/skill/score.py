@@ -10,6 +10,7 @@ Standard library only.
 """
 import json
 import os
+import re
 import sys
 from collections import defaultdict
 
@@ -25,6 +26,20 @@ def tool_name(name):
         if name.startswith(prefix):
             return name[len(prefix):]
     return name
+
+
+# opencode's Code Mode runs MCP tools from code inside one "execute" tool:
+# tools.githints.get_session_context(), tools["githints"]["record_change"](...)
+# or tools.githints["query_changes"](...).
+CODE_CALL = re.compile(
+    r"""tools\s*(?:\.\s*githints|\[\s*["']githints["']\s*\])"""
+    r"""\s*(?:\.\s*([A-Za-z_]\w*)|\[\s*["']([A-Za-z_]\w*)["']\s*\])\s*\("""
+)
+
+
+def code_calls(code):
+    """githints tool names called from opencode Code Mode code, in order."""
+    return [a or b for a, b in CODE_CALL.findall(code)]
 
 
 def read_transcript(path):
@@ -49,7 +64,11 @@ def read_transcript(path):
                 turns = ev.get("num_turns", turns)
             elif ev.get("type") == "tool_use":  # opencode --format json
                 part = ev.get("part") or {}
-                if part.get("tool"):
+                if part.get("tool") == "execute":
+                    code = ((part.get("state") or {}).get("input") or {}).get("code")
+                    if isinstance(code, str):
+                        calls.extend(code_calls(code))
+                elif part.get("tool"):
                     calls.append(tool_name(str(part["tool"])))
     return calls, cost, turns
 

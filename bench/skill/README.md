@@ -95,7 +95,10 @@ Its tools are limited to reading, editing, the githints tools and `go` and
 read-only `git` commands. `BENCH_MODEL` picks a model, `BENCH_MAX_TURNS`
 caps turns (default 40), and `BENCH_MAX_BUDGET` caps spend per run in USD
 (default 2). opencode runs with its own configuration; check that its
-permissions suit you before using it.
+permissions suit you before using it. opencode 2.5 calls MCP tools from code inside
+a single `execute` tool (`tools.githints.query_changes(...)`), so `score.py`
+reads the githints calls out of that code; a transcript shows `execute`, not
+the githints tool names.
 
 ## Limits
 
