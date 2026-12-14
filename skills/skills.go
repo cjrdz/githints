@@ -4,7 +4,9 @@
 // beside the MCP server's instructions and the AGENTS.md block;
 // TestInstructionsAndAgentsBlockNameTheSameTools keeps all three naming
 // every tool. `githints setup` installs it for a client the user names, and
-// `doctor` and `upgrade` compare an installed copy with this one.
+// `doctor` and `upgrade` compare an installed copy with this one. The Claude
+// Code plugin in plugins/githints carries a byte-identical copy
+// (TestPluginCarriesThisSkill).
 package skills
 
 import _ "embed"

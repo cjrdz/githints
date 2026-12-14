@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "githints": {
+      "command": "githints",
+      "args": ["serve"]
+    }
+  }
+}

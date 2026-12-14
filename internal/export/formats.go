@@ -129,12 +129,9 @@ func writeCSV(w io.Writer, rows []store.Change) error {
 // Outcomes appear under the change they are about, not as entries of their own,
 // and review receipts, which are about a whole commit, are in changes.jsonl.
 func writeChangelog(w io.Writer, rows []store.Change) error {
-	latest := map[int64]store.Change{}
-	for _, c := range rows { // id order: a later outcome replaces an earlier one
-		if c.Kind == store.KindOutcome {
-			latest[c.TargetID] = c
-		}
-	}
+	// id order: a later outcome replaces an earlier one, and an inferred one
+	// keeps the agent's note it replaced.
+	latest, earlier := store.LatestOutcomes(rows)
 
 	var b strings.Builder
 	b.WriteString("# Changes (full export)\n\n")
@@ -173,6 +170,9 @@ func writeChangelog(w io.Writer, rows []store.Change) error {
 				fmt.Fprintf(&b, ": %s", textsafe.Markdown(flatten(o.Summary)))
 			}
 			b.WriteString("\n")
+			if e, ok := earlier[c.ID]; ok {
+				fmt.Fprintf(&b, "  - earlier outcome: %s: %s\n", textsafe.Markdown(e.OutcomeState), textsafe.Markdown(flatten(e.Summary)))
+			}
 		}
 	}
 	_, err := io.WriteString(w, b.String())

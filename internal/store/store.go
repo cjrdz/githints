@@ -87,6 +87,12 @@ type Change struct {
 	// change, attached by the readers that list changes. It is never stored
 	// or signed.
 	LatestOutcome *Change
+	// EarlierNote is display-only too: when LatestOutcome was inferred by
+	// githints (an auto-detected revert) rather than written by an agent, the
+	// newest earlier outcome an agent wrote with a note. A revert detected
+	// after an agent recorded why the change failed would otherwise hide that
+	// explanation behind "Reverted by commit ...".
+	EarlierNote *Change
 }
 
 // MetaAnchorsPushed holds the anchors ref as `githints anchors push` last
@@ -697,13 +703,47 @@ func (s *Store) attachOutcomes(changes []Change) error {
 	if err != nil {
 		return err
 	}
-	for _, o := range outs {
-		for _, i := range idx[o.TargetID] {
+	latest, earlier := LatestOutcomes(outs)
+	for id, is := range idx {
+		o, ok := latest[id]
+		if !ok {
+			continue
+		}
+		for _, i := range is {
 			o := o
 			changes[i].LatestOutcome = &o
+			if n, ok := earlier[id]; ok {
+				changes[i].EarlierNote = &n
+			}
 		}
 	}
 	return nil
+}
+
+// LatestOutcomes folds outcome rows, given in id order, into the newest
+// outcome per change (latest) and, where that newest one was not written by
+// an agent, the newest earlier agent outcome with a note (earlier). Rows of
+// other kinds are ignored. The export and the store's readers both use it, so
+// they show the same thing.
+func LatestOutcomes(rows []Change) (latest, earlier map[int64]Change) {
+	latest = map[int64]Change{}
+	explained := map[int64]Change{}
+	for _, o := range rows {
+		if o.Kind != KindOutcome {
+			continue
+		}
+		if prev, ok := latest[o.TargetID]; ok && prev.Source == "agent" && prev.Summary != "" {
+			explained[o.TargetID] = prev
+		}
+		latest[o.TargetID] = o
+	}
+	earlier = map[int64]Change{}
+	for id, o := range latest {
+		if n, ok := explained[id]; ok && o.Source != "agent" {
+			earlier[id] = n
+		}
+	}
+	return latest, earlier
 }
 
 // FailedAttempts returns the changes whose newest outcome is failed, partial or
@@ -731,10 +771,10 @@ func (s *Store) FailedAttempts(limit int) ([]Change, error) {
 		if !ok || target.Kind != KindChange {
 			continue
 		}
-		target.LatestOutcome = &latest[i]
 		out = append(out, target)
 	}
-	return out, nil
+	// Same newest outcome as the query found, plus the note it may hide.
+	return out, s.attachOutcomes(out)
 }
 
 // PendingChanges returns the newest changes no commit has claimed yet.

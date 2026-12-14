@@ -8,6 +8,25 @@ Versions are tagged from `main`; see [CONTRIBUTING.md](CONTRIBUTING.md#cutting-a
 
 ## Unreleased
 
+### Added
+
+- The repository is a Claude Code plugin marketplace. Its `githints` plugin
+  bundles the agent skill and the MCP server entry:
+  `claude plugin marketplace add cjrdz/githints`, then
+  `claude plugin install githints@githints --scope project`. It needs the
+  `githints` binary on `PATH` and `githints init` in each repository.
+- `doctor` counts the plugin, enabled in the project's `.claude/settings.json`,
+  as a registration, and warns when `.mcp.json` registers githints too (Claude
+  Code would start it twice) or when no `githints` is on `PATH` for it.
+
+### Fixed
+
+- A revert the commit hook detects no longer hides why the change failed. When
+  an agent recorded a `failed` (or any) outcome with a note and then reverted
+  the change, the brief, `githints log`, `query_changes` and the export showed
+  only "Reverted by commit ...". They now show the agent's note after it, as
+  "earlier". Nothing stored changes, so `githints verify` is unaffected.
+
 ## [0.7.0] - 2026-12-13
 
 Releases are now signed: `githints update` installs only a release whose

@@ -185,6 +185,9 @@ func failedSection(st *store.Store) (section, error) {
 		if o.Summary != "" {
 			line += ": " + text(o.Summary, maxNoteChars)
 		}
+		if e := c.EarlierNote; e != nil {
+			line += " Earlier, " + text(e.OutcomeState, 20) + ": " + text(e.Summary, maxNoteChars)
+		}
 		sec.lines = append(sec.lines, line)
 	}
 	return sec, nil

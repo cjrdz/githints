@@ -1,0 +1,1 @@
+Client.Refresh in client/refresh.go fails whenever the token endpoint has a transient network error. Add retries with a short backoff.

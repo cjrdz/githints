@@ -210,6 +210,53 @@ func TestCheckMCPReadsTheConfigsCommand(t *testing.T) {
 	}
 }
 
+// The Claude Code plugin enabled in the project's settings registers the
+// server; with a githints .mcp.json beside it, Claude Code would run two.
+func TestCheckMCPSeesThePlugin(t *testing.T) {
+	root := t.TempDir()
+	write := func(rel, data string) {
+		t.Helper()
+		p := filepath.Join(root, rel)
+		if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(p, []byte(data), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	has := func(rs []Result, level Level, text string) bool {
+		for _, r := range rs {
+			if r.Level == level && strings.Contains(r.Detail, text) {
+				return true
+			}
+		}
+		return false
+	}
+
+	write(".claude/settings.json", `{"enabledPlugins":{"githints@githints":false,"other@x":true}}`)
+	if rs := checkMCP(root); !has(rs, LevelWarn, "no project MCP config") {
+		t.Errorf("a disabled plugin counted: %+v", rs)
+	}
+	write(".claude/settings.json", `not json`)
+	if rs := checkMCP(root); !has(rs, LevelWarn, "no project MCP config") {
+		t.Errorf("unparsable settings counted: %+v", rs)
+	}
+
+	write(".claude/settings.json", `{"enabledPlugins":{"githints@githints":true}}`)
+	rs := checkMCP(root)
+	if !has(rs, LevelOK, "the Claude Code plugin (.claude/settings.json)") || has(rs, LevelWarn, "twice") {
+		t.Errorf("plugin alone: %+v", rs)
+	}
+	write(".mcp.json", `{"mcpServers":{"githints":{"command":"githints","args":["serve"]}}}`)
+	if rs := checkMCP(root); !has(rs, LevelWarn, "starts githints twice") {
+		t.Errorf("plugin and .mcp.json: %+v", rs)
+	}
+	t.Setenv("PATH", t.TempDir())
+	if rs := checkMCP(root); !has(rs, LevelWarn, "plugin runs githints from PATH, and there is none") {
+		t.Errorf("no githints on PATH: %+v", rs)
+	}
+}
+
 func TestRecordingDetail(t *testing.T) {
 	if got := recordingDetail(store.Coverage{}); got != "no recorded commits yet" {
 		t.Errorf("empty: %q", got)

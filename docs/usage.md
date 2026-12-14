@@ -260,6 +260,30 @@ alone. The skill is plain text you can commit, so the whole team gets it.
 `githints upgrade` refreshes a copy an older githints wrote, and `doctor` warns
 when one differs from what the running version carries.
 
+### The Claude Code plugin
+
+The repository is also a Claude Code plugin marketplace. Its one plugin
+bundles the skill above and the MCP server entry (`githints serve`), so a
+Claude Code user gets both without `setup` writing client configs:
+
+```sh
+claude plugin marketplace add cjrdz/githints
+claude plugin install githints@githints --scope project
+```
+
+The plugin does not install githints itself: the `githints` binary must be on
+`PATH` (see [Install](#install)), and each repository still needs
+`githints init`, which installs the hooks and creates `.githints/`. In a
+repository without it, the server stops at start with a message saying so.
+That is why `--scope project` is the better choice: the plugin is enabled in
+`.claude/settings.json` for the repositories that use githints, rather than
+for every project you open. Codex reads the same marketplace file.
+
+Use the plugin or `githints setup -clients=claude`, not both: each registers
+the server, and Claude Code would start it twice. `githints doctor` counts a
+plugin enabled in `.claude/settings.json` (or `settings.local.json`) as a
+registration and warns when `.mcp.json` registers githints as well.
+
 ### Writing an entry by hand
 
 Every client needs the same two things: a command that runs `githints serve`,
@@ -535,6 +559,18 @@ reverted commit. A forged message, a conflicted revert, and the files a partial
 revert left alone are not marked. The marker is stored under the reverting
 commit, so that commit's Merkle anchor covers it, and running the hook twice
 records it once.
+
+A detected revert does not hide what an agent already said. If an agent recorded
+why the change failed and the revert is detected afterwards, the brief,
+`githints log`, `query_changes` and the export show the agent's note after the
+revert:
+
+```text
+    outcome: reverted (auto-detected) — Reverted by commit 800b60c3.
+    earlier: failed — A revoked token stayed valid for up to five minutes on the other replicas.
+```
+
+The per-file hints and `CHANGES.md` keep showing only the newest outcome.
 
 A revert of a rename is detected: for this check the old and the new path both
 count as touched, because git's default rename detection shows only the old one
