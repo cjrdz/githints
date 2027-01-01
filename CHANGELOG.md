@@ -8,6 +8,8 @@ Versions are tagged from `main`; see [CONTRIBUTING.md](CONTRIBUTING.md#cutting-a
 
 ## Unreleased
 
+## [0.7.1] - 2027-01-01
+
 ### Added
 
 - The repository is a Claude Code plugin marketplace. Its `githints` plugin
@@ -26,6 +28,11 @@ Versions are tagged from `main`; see [CONTRIBUTING.md](CONTRIBUTING.md#cutting-a
   the change, the brief, `githints log`, `query_changes` and the export showed
   only "Reverted by commit ...". They now show the agent's note after it, as
   "earlier". Nothing stored changes, so `githints verify` is unaffected.
+
+### Changed
+
+- The MCP server is built on mcp-go 1.10.0 (was 1.8.0). Tool names,
+  arguments and annotations are unchanged.
 
 ## [0.7.0] - 2026-12-13
 
