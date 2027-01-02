@@ -645,6 +645,68 @@ func FetchAnchors(remote string) error {
 	return err
 }
 
+// RemoteAnchorsRef is where a rejected push or fetch leaves a remote's
+// anchors, so they can be compared with this clone's and, if that is the
+// answer, merged with `git notes merge` (which takes a ref under refs/notes).
+const RemoteAnchorsRef = "refs/notes/githints-remote"
+
+// FetchAnchorsAside fetches refs/notes/githints from a configured remote into
+// RemoteAnchorsRef, overwriting only that scratch ref, and returns the hash it
+// now points at. Local anchors are untouched.
+func FetchAnchorsAside(remote string) (string, error) {
+	if err := checkRemote(remote); err != nil {
+		return "", err
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), networkTimeout)
+	defer cancel()
+	if _, err := runCtx(ctx, "fetch", "--no-tags", "--", remote, "+"+AnchorsRef+":"+RemoteAnchorsRef); err != nil {
+		return "", err
+	}
+	return RefHash(RemoteAnchorsRef), nil
+}
+
+// IsAncestor reports whether commit a is an ancestor of (or equal to) b. An
+// error, including unrelated histories, is false.
+func IsAncestor(a, b string) bool {
+	if a == "" || b == "" || !IsValidCommitish(a) || !IsValidCommitish(b) {
+		return false
+	}
+	_, err := run("merge-base", "--is-ancestor", a, b)
+	return err == nil
+}
+
+// NotesOnMissingObjects counts the notes in a notes ref and how many of them
+// annotate an object this repository does not have: a commit from history that
+// was rewritten away, or from another repository.
+func NotesOnMissingObjects(ref string) (missing, total int, err error) {
+	ctx, cancel := context.WithTimeout(context.Background(), defaultTimeout)
+	defer cancel()
+	list, err := runLimited(ctx, nil, maxNotesBytes, "notes", "--ref="+ref, "list")
+	if err != nil {
+		return 0, 0, err
+	}
+	var in strings.Builder
+	for _, line := range strings.Split(strings.TrimSpace(string(list)), "\n") {
+		if f := strings.Fields(line); len(f) == 2 && f[1] != "" && IsValidCommitish(f[1]) {
+			in.WriteString(f[1] + "\n")
+			total++
+		}
+	}
+	if total == 0 {
+		return 0, 0, nil
+	}
+	out, err := runLimited(ctx, strings.NewReader(in.String()), maxNotesBytes, "cat-file", "--batch-check")
+	if err != nil {
+		return 0, 0, err
+	}
+	for _, line := range strings.Split(string(out), "\n") {
+		if strings.HasSuffix(strings.TrimSpace(line), " missing") {
+			missing++
+		}
+	}
+	return missing, total, nil
+}
+
 // Blamed is the commit that last changed one line of a file, with the file's
 // name in that commit (blame follows renames) and the commit's subject.
 type Blamed struct {
