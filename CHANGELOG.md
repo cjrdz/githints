@@ -8,6 +8,17 @@ Versions are tagged from `main`; see [CONTRIBUTING.md](CONTRIBUTING.md#cutting-a
 
 ## Unreleased
 
+### Changed
+
+- A refused `githints anchors push` or `fetch` now says which case it is. It
+  fetches the remote's anchors into `refs/notes/githints-remote` and compares
+  them: the remote is ahead (fetch, then push), both sides have anchors on
+  commits this repository has (the `git notes merge` command), or the remote's
+  name only commits that are not here. In that last case it prints commands to
+  archive and replace them with `--force-with-lease`. It never forces anything
+  itself. Before, it always suggested `anchors fetch`, which cannot resolve
+  diverged anchors.
+
 ## [0.7.1] - 2027-01-01
 
 ### Added

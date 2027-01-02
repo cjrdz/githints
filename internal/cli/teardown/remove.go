@@ -98,18 +98,25 @@ func removeHooks(root string, dryRun bool) ([]Result, error) {
 	return out, nil
 }
 
-// removeAnchors drops refs/notes/githints. Missing notes are not an error.
+// removeAnchors drops refs/notes/githints and the scratch copy of a remote's
+// anchors that a refused `anchors push` or `fetch` leaves in
+// refs/notes/githints-remote. Missing refs are not an error. Archive refs the
+// person pushed to a remote are theirs and stay.
 func removeAnchors(dryRun bool) (bool, error) {
-	if !gitutil.RefExists("refs/notes/githints") {
-		return false, nil
+	removed := false
+	for _, ref := range []string{gitutil.AnchorsRef, gitutil.RemoteAnchorsRef} {
+		if !gitutil.RefExists(ref) {
+			continue
+		}
+		removed = true
+		if dryRun {
+			continue
+		}
+		if err := gitutil.DeleteRef(ref); err != nil {
+			return false, err
+		}
 	}
-	if dryRun {
-		return true, nil
-	}
-	if err := gitutil.DeleteRef("refs/notes/githints"); err != nil {
-		return false, err
-	}
-	return true, nil
+	return removed, nil
 }
 
 // removeSalt deletes the integrity salt. The salt lives outside the repo

@@ -705,6 +705,22 @@ notes by default), `githints anchors fetch` brings a remote's back, and neither
 ever forces. `githints doctor` warns while the newest anchors are only local.
 See [SECURITY.md](../SECURITY.md#threat-model).
 
+When git refuses a push or fetch of the anchors, githints fetches the
+remote's into `refs/notes/githints-remote` and says which case you are in:
+
+- **The remote has anchors this clone lacks:** `githints anchors fetch`, then
+  push again.
+- **Both sides have anchors the other lacks, on commits this repository has:**
+  combine them with `git notes --ref=githints merge refs/notes/githints-remote`,
+  then push.
+- **The remote's anchors name only commits this repository does not have**
+  (history that was rewritten, or another log): merging them
+  would make `verify` report their rows missing. githints prints the commands
+  to copy them to an archive ref on the remote and replace them with
+  `--force-with-lease`, so the push fails if the remote changed meanwhile. It
+  does not run them: replacing a remote's anchors is what the anchors exist to
+  make visible, so that is your decision.
+
 The salt lives outside the repository, keyed by an id in `.githints/repo-id`, so
 moving or renaming the checkout keeps it:
 
