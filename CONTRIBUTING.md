@@ -200,19 +200,27 @@ date. A release is an annotated tag on `main`:
 
 ```sh
 git checkout main && git pull
-# The message becomes the top of the release notes. --cleanup=verbatim keeps
-# the changelog's "### Upgrade notes" headings, which git would otherwise strip
-# as comments.
+# The message becomes the top of the release notes. Its first paragraph is
+# the tag's subject and is NOT in the notes: make it one line, such as
+# "githints v0.2.5". --cleanup=verbatim keeps the changelog's "###" headings,
+# which git would otherwise strip as comments.
 git tag -a --cleanup=verbatim v0.2.5 -F notes.md
 git push origin v0.2.5
 ```
 
 - **The tag body becomes the release notes.** `.goreleaser.yml` puts
-  `{{ .TagBody }}` at the top; put upgrade notes there (for example, "run
-  `githints index` once"), and paste the new version's section of `CHANGELOG.md`
-  so there is one source of truth. Below it is a changelog grouped by commit
-  type, which lists commit subjects only: a large change committed as one `feat:`
-  is one line there, so the tag body is where the story belongs.
+  `{{ .TagBody }}` at the top: everything after the message's first paragraph,
+  which git keeps as the subject. A summary written as the first paragraph is
+  dropped from the notes: v0.7.0 and v0.7.1 lost theirs, and v0.7.1 its
+  headings too, tagged without `--cleanup=verbatim` (its draft's notes were
+  fixed by hand). So `notes.md` starts with a one-line subject and a blank
+  line. Then comes the body: a summary, upgrade notes (for example, "run
+  `githints index` once"), and the new version's section of `CHANGELOG.md`, so
+  there is one source of truth. Before running `sign-release.sh`, read the
+  draft's notes with `gh release view vX.Y.Z` and fix them there if they are
+  wrong. Below the body, GoReleaser adds a changelog grouped by commit type,
+  which lists commit subjects only: a large change committed as one `feat:` is
+  one line there, so the tag body is where the story belongs.
 - **The release cannot publish unless CI passes on that commit.** `release.yml`
   runs `ci.yml` as a reusable workflow and the publish job needs it.
 - **The release is a draft until you sign it.** GoReleaser creates it as a
