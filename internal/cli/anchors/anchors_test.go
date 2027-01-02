@@ -180,7 +180,10 @@ func TestRejectedPushWhenTheRemoteAnchorsAreOrphans(t *testing.T) {
 	dir, bare := repoWithAnchor(t)
 	elsewhere := t.TempDir()
 	clitest.RunGit(t, elsewhere, "init", "-q")
-	clitest.RunGit(t, elsewhere, "-c", "user.name=t", "-c", "user.email=t@example.invalid", "commit", "-q", "--allow-empty", "-m", "gone")
+	// CI has no git identity; a notes commit needs one as much as a commit.
+	clitest.RunGit(t, elsewhere, "config", "user.name", "t")
+	clitest.RunGit(t, elsewhere, "config", "user.email", "t@example.invalid")
+	clitest.RunGit(t, elsewhere, "commit", "-q", "--allow-empty", "-m", "gone")
 	clitest.RunGit(t, elsewhere, "notes", "--ref=githints", "add", "-m", "githints-root: 00", "HEAD")
 	clitest.RunGit(t, elsewhere, "push", "-q", bare, gitutil.AnchorsRef+":"+gitutil.AnchorsRef)
 	theirs := remoteAnchors(t, bare)
